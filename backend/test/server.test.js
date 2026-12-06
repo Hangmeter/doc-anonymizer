@@ -82,3 +82,18 @@ test('инструмент DeepSeek и его тестовые данные не
   }
   assert.equal((await app.inject({ method: 'POST', url: '/api/deepseek' })).statusCode, 404);
 });
+
+test('импорт TXT раздаёт клиентский модуль без маршрута загрузки', async (t) => {
+  const query = t.mock.fn();
+  const app = buildApp({ pool: { query } });
+  t.after(() => app.close());
+  const page = await app.inject('/');
+  assert.match(page.body, /<input id="txt-picker" type="file" accept="\.txt" hidden>/);
+  for (const url of ['/txt-import.mjs', '/txt-import-ui.mjs']) {
+    const response = await app.inject(url);
+    assert.equal(response.statusCode, 200);
+    assert.match(response.headers['content-type'], /^(text|application)\/javascript\b/);
+  }
+  assert.equal((await app.inject({ method: 'POST', url: '/api/import' })).statusCode, 404);
+  assert.equal(query.mock.callCount(), 0);
+});
