@@ -13,3 +13,31 @@ main {
   margin: 0 auto;
   padding: 3rem 1.5rem;
 }
+
+.document {
+  margin-top: 2rem;
+}
+
+.document label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.document textarea,
+.document pre {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid GrayText;
+  border-radius: 0.25rem;
+  font: 1rem/1.5 ui-monospace, monospace;
+}
+
+.document textarea {
+  resize: vertical;
+}
+
+.document pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

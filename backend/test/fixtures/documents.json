@@ -1,0 +1,47 @@
+[
+  {
+    "id": "repeat-email",
+    "source": "  Связь: robot@lab.test\nПовтор: robot@lab.test  ",
+    "expectedFindings": [
+      {
+        "type": "email",
+        "value": "robot@lab.test",
+        "replacement": "[EMAIL_1]",
+        "count": 2
+      }
+    ],
+    "expectedOutput": "  Связь: [EMAIL_1]\nПовтор: [EMAIL_1]  "
+  },
+  {
+    "id": "unicode-name",
+    "source": "🚀 Запись\n  Автор: Ника Выдумкина\n\n  Конец.",
+    "expectedFindings": [
+      {
+        "type": "person",
+        "value": "Ника Выдумкина",
+        "replacement": "[PERSON_1]",
+        "count": 1
+      }
+    ],
+    "expectedOutput": "🚀 Запись\n  Автор: [PERSON_1]\n\n  Конец."
+  },
+  {
+    "id": "literal-markup",
+    "source": "Фрагмент: <strong>contact@demo.test</strong>\n\tНе HTML.",
+    "expectedFindings": [
+      {
+        "type": "email",
+        "value": "contact@demo.test",
+        "replacement": "[EMAIL_1]",
+        "count": 1
+      }
+    ],
+    "expectedOutput": "Фрагмент: <strong>[EMAIL_1]</strong>\n\tНе HTML."
+  },
+  {
+    "id": "no-findings",
+    "source": "  Тестовый отчёт\n\nГотово. ",
+    "expectedFindings": [],
+    "expectedOutput": "  Тестовый отчёт\n\nГотово. "
+  }
+]

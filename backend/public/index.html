@@ -16,6 +16,17 @@
       <p id="ok" data-i18n="ok" hidden>Сервер и база данных доступны.</p>
       <p id="unavailable" data-i18n="unavailable" hidden>Связь с сервером или базой данных недоступна.</p>
     </div>
+    <section class="document" aria-labelledby="document-title" translate="no">
+      <h2 id="document-title" data-i18n="documentTitle">Исходный документ</h2>
+      <label for="document-source" data-i18n="sourceLabel">Вставь текст</label>
+      <textarea id="document-source" rows="8" autocomplete="off" spellcheck="false"
+        autocorrect="off" autocapitalize="off" aria-describedby="document-note"></textarea>
+      <p id="document-note" data-i18n="documentNote">Текст остаётся в этой вкладке и сбрасывается при перезагрузке.</p>
+      <button id="document-clear" type="button" data-i18n="clearDocument" disabled>Очистить</button>
+      <h3 id="preview-title" data-i18n="previewTitle">Предпросмотр исходника</h3>
+      <p id="preview-empty" data-i18n="emptyPreview">Вставь непустой текст, чтобы увидеть предпросмотр.</p>
+      <pre id="document-preview" aria-labelledby="preview-title" hidden></pre>
+    </section>
   </main>
 </body>
 </html>
