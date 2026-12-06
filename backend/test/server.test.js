@@ -63,8 +63,9 @@ test('экран ручных замен и его модули раздаютс
   t.after(() => app.close());
   const page = await app.inject('/');
   assert.match(page.body, /<script type="module" src="\/review-ui\.mjs"><\/script>/);
+  assert.match(page.body, /id="detection-find"[^>]+disabled/);
   assert.match(page.body, /id="replacement-download"[^>]+disabled/);
-  for (const url of ['/review-ui.mjs', '/review-state.mjs']) {
+  for (const url of ['/review-ui.mjs', '/review-state.mjs', '/detector.mjs']) {
     const module = await app.inject(url);
     assert.equal(module.statusCode, 200);
     assert.match(module.headers['content-type'], /^(text|application)\/javascript\b/);
