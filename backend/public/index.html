@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
   <script type="module" src="/review-ui.mjs"></script>
+  <script type="module" src="/txt-import-ui.mjs"></script>
 </head>
 <body>
   <main>
@@ -23,7 +24,19 @@
       <textarea id="document-source" rows="8" autocomplete="off" spellcheck="false"
         autocorrect="off" autocapitalize="off" aria-describedby="document-note"></textarea>
       <p id="document-note" data-i18n="documentNote">Текст остаётся в этой вкладке и сбрасывается при перезагрузке.</p>
+      <button id="txt-open" type="button" data-i18n="txtOpen">Открыть TXT</button>
+      <input id="txt-picker" type="file" accept=".txt" hidden>
+      <span id="txt-confirm" data-i18n="txtConfirm" hidden>Заменить текущий текст? Правила замен и подтверждение копии будут сброшены.</span>
       <button id="document-clear" type="button" data-i18n="clearDocument" disabled>Очистить</button>
+      <div id="txt-status" role="status">
+        <p data-txt-status="done" data-i18n="txtDone" hidden>TXT открыт в этой вкладке.</p>
+        <p data-txt-status="format" data-i18n="txtBadFormat" hidden>Выбери файл с расширением .txt.</p>
+        <p data-txt-status="too-large" data-i18n="txtTooLarge" hidden>Файл больше 1 МиБ. Выбери файл поменьше.</p>
+        <p data-txt-status="read" data-i18n="txtRead" hidden>Не удалось прочитать файл. Попробуй открыть его ещё раз.</p>
+        <p data-txt-status="encoding" data-i18n="txtEncoding" hidden>Файл должен быть обычным текстом в UTF‑8.</p>
+        <p data-txt-status="empty" data-i18n="txtEmpty" hidden>В файле нет текста.</p>
+        <p data-txt-status="multiple" data-i18n="txtMultiple" hidden>Можно открыть только один TXT.</p>
+      </div>
       <h3 id="preview-title" data-i18n="previewTitle">Предпросмотр исходника</h3>
       <p id="preview-empty" data-i18n="emptyPreview">Вставь непустой текст, чтобы увидеть предпросмотр.</p>
       <pre id="document-preview" aria-labelledby="preview-title" hidden></pre>
