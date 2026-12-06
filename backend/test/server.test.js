@@ -44,3 +44,15 @@ test('GET /api/health возвращает 503 и не раскрывает ош
   assert.deepEqual(response.json(), { status: 'unavailable' });
   assert.equal(response.headers['cache-control'], 'no-store');
 });
+
+test('движок замен доступен как браузерный ES-модуль без обращения к БД', async (t) => {
+  const query = t.mock.fn();
+  const app = buildApp({ pool: { query } });
+  t.after(() => app.close());
+
+  const response = await app.inject('/replacements.mjs');
+  assert.equal(response.statusCode, 200);
+  assert.match(response.headers['content-type'], /^(text|application)\/javascript\b/);
+  assert.match(response.body, /export function applyReplacements\(/);
+  assert.equal(query.mock.callCount(), 0);
+});
