@@ -7,6 +7,7 @@
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
+  <script type="module" src="/review-ui.mjs"></script>
 </head>
 <body>
   <main>
@@ -26,6 +27,41 @@
       <h3 id="preview-title" data-i18n="previewTitle">Предпросмотр исходника</h3>
       <p id="preview-empty" data-i18n="emptyPreview">Вставь непустой текст, чтобы увидеть предпросмотр.</p>
       <pre id="document-preview" aria-labelledby="preview-title" hidden></pre>
+    </section>
+    <section class="review" aria-labelledby="replacement-title" translate="no">
+      <h2 id="replacement-title" data-i18n="replacementTitle">Заменить фрагменты</h2>
+      <p data-i18n="replacementHelp">Выдели фрагмент в исходнике, добавь его в список и реши, менять ли его.</p>
+      <button id="replacement-add" type="button" data-i18n="replacementAdd" disabled>Добавить выделенное</button>
+      <p id="replacement-selection-error" role="status" data-i18n="replacementSelectionError" hidden>Выдели целый непустой фрагмент исходника.</p>
+      <p id="replacement-edited" role="status" data-i18n="replacementEdited" hidden>Исходник изменился. Список замен и подтверждение сброшены.</p>
+      <ol id="replacement-list"></ol>
+      <template id="replacement-rule-template">
+        <li>
+          <span data-i18n="replacementOriginal">Исходный фрагмент</span>
+          <pre data-expected></pre>
+          <label>
+            <span data-i18n="replacementValue">Текст замены (пусто — удалить фрагмент)</span>
+            <textarea data-replacement rows="2" autocomplete="off" spellcheck="false"
+              autocorrect="off" autocapitalize="off"></textarea>
+          </label>
+          <label>
+            <span data-i18n="replacementDecision">Решение</span>
+            <select data-decision>
+              <option value="pending" data-i18n="replacementPending">Не проверено</option>
+              <option value="accepted" data-i18n="replacementAccept">Принять</option>
+              <option value="rejected" data-i18n="replacementReject">Отклонить</option>
+            </select>
+          </label>
+        </li>
+      </template>
+      <h3 id="replacement-result-title" data-i18n="replacementResultTitle">Предпросмотр копии</h3>
+      <p id="replacement-conflict" role="status" data-i18n="replacementConflict" hidden>Принятые замены пересекаются или больше не подходят. Проверь выделенные фрагменты.</p>
+      <p id="replacement-waiting" data-i18n="replacementWaiting" hidden>Проверь все замены и убедись, что хотя бы одна меняет исходный текст.</p>
+      <pre id="replacement-result" aria-labelledby="replacement-result-title" hidden></pre>
+      <p data-i18n="replacementWarning">Проверь весь текст копии перед подтверждением: здесь нет автоматического поиска чувствительных данных.</p>
+      <button id="replacement-approve" type="button" data-i18n="replacementApprove" disabled>Подтвердить копию</button>
+      <button id="replacement-download" type="button" data-i18n="replacementDownload" disabled>Скачать TXT</button>
+      <p id="replacement-approved" role="status" data-i18n="replacementApproved" hidden>Копия подтверждена. Можно скачать TXT.</p>
     </section>
   </main>
 </body>
