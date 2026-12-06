@@ -1,6 +1,7 @@
 [
   {
     "id": "mixed",
+    "group": "contract",
     "source": "🚀 Почта: qa+lab@demo.test; телефон: +7 (900) 000-00-00; ИНН: 0012345673.",
     "expected": [
       {
@@ -22,6 +23,7 @@
   },
   {
     "id": "repeat",
+    "group": "contract",
     "source": "Первый контакт robot@lab.test.\nПовтор того же контакта: robot@lab.test.",
     "expected": [
       {
@@ -38,7 +40,157 @@
   },
   {
     "id": "negative",
+    "group": "contract",
     "source": "Тестовые заглушки: nobody@localhost, 0012345674 и 0000000000. Это не контакты.",
     "expected": []
+  },
+  {
+    "id": "email-punctuation",
+    "group": "contract",
+    "source": "«qa+tag@sub.demo.test»,",
+    "expected": [
+      {
+        "type": "email",
+        "text": "qa+tag@sub.demo.test",
+        "occurrence": 1
+      }
+    ]
+  },
+  {
+    "id": "email-utf16-repeat",
+    "group": "contract",
+    "source": "🚀 robot@lab.test\nrobot@lab.test",
+    "expected": [
+      {
+        "type": "email",
+        "text": "robot@lab.test",
+        "occurrence": 1
+      },
+      {
+        "type": "email",
+        "text": "robot@lab.test",
+        "occurrence": 2
+      }
+    ]
+  },
+  {
+    "id": "email-malformed",
+    "group": "contract",
+    "source": "a..b@demo.test; x@@demo.test",
+    "expected": []
+  },
+  {
+    "id": "email-local-and-unicode-prefix",
+    "group": "contract",
+    "source": "a@localhost; яrobot@lab.test",
+    "expected": []
+  },
+  {
+    "id": "phone-compact",
+    "group": "contract",
+    "source": "Тел.: +79000000000.",
+    "expected": [
+      {
+        "type": "phone",
+        "text": "+79000000000",
+        "occurrence": 1
+      }
+    ]
+  },
+  {
+    "id": "phone-national",
+    "group": "contract",
+    "source": "8 (495) 000-00-00",
+    "expected": [
+      {
+        "type": "phone",
+        "text": "8 (495) 000-00-00",
+        "occurrence": 1
+      }
+    ]
+  },
+  {
+    "id": "phone-extension",
+    "group": "contract",
+    "source": "+7 (900) 000-00-00 доб. 12",
+    "expected": [
+      {
+        "type": "phone",
+        "text": "+7 (900) 000-00-00",
+        "occurrence": 1
+      }
+    ]
+  },
+  {
+    "id": "phone-prefix-and-length",
+    "group": "contract",
+    "source": "+7 700 000-00-00; +790000000000",
+    "expected": []
+  },
+  {
+    "id": "inn-org",
+    "group": "contract",
+    "source": "Организация: 0012345673",
+    "expected": [
+      {
+        "type": "inn",
+        "text": "0012345673",
+        "occurrence": 1
+      }
+    ]
+  },
+  {
+    "id": "inn-person",
+    "group": "contract",
+    "source": "Физлицо: 001234567887",
+    "expected": [
+      {
+        "type": "inn",
+        "text": "001234567887",
+        "occurrence": 1
+      }
+    ]
+  },
+  {
+    "id": "inn-checksums",
+    "group": "contract",
+    "source": "0012345674; 001234567897; 001234567886",
+    "expected": []
+  },
+  {
+    "id": "inn-zero-and-embedded",
+    "group": "contract",
+    "source": "0000000000; x0012345673",
+    "expected": []
+  },
+  {
+    "id": "probe-email-unicode",
+    "group": "probe",
+    "source": "почта@пример.рф",
+    "target": {
+      "type": "email",
+      "text": "почта@пример.рф",
+      "occurrence": 1
+    }
+  },
+  {
+    "id": "probe-phone-typographic-dash",
+    "group": "probe",
+    "source": "+7 900 000–00–00",
+    "target": {
+      "type": "phone",
+      "text": "+7 900 000–00–00",
+      "occurrence": 1
+    }
+  },
+  {
+    "id": "probe-inn-context",
+    "group": "probe",
+    "source": "Номер заявки: 0012345673",
+    "target": {
+      "type": "inn",
+      "text": "0012345673",
+      "occurrence": 1
+    }
   }
 ]

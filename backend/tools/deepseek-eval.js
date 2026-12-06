@@ -6,7 +6,7 @@ const ENDPOINT = 'https://api.deepseek.com/chat/completions';
 const MODEL = 'deepseek-flash';
 const LIMIT = 64;
 const TYPES = new Set(['email', 'phone', 'inn']);
-const FIXTURES = new Map(fixtures.map((fixture) => [fixture.id, fixture]));
+const FIXTURES = compileFixtures(fixtures);
 const PROMPT = [
   'Ты оцениваешь только вымышленный текст. Найди email, телефоны РФ и российские ИНН.',
   'Валидный ИНН имеет 10 или 12 цифр и правильные контрольные цифры. Заглушки не отмечай.',
@@ -20,13 +20,20 @@ class EvaluationError extends Error {}
 
 function parseArgs(args) {
   if (args.length === 1 && args[0] === '--list') return { mode: 'list' };
+  if (args.length === 1 && args[0] === '--local-contract') return { mode: 'local-contract' };
   const [mode, id] = args;
   if (args.length !== 2 || !['--local', '--live'].includes(mode)) {
-    throw new EvaluationError('Использование: --list | --local <id> | --live <id>');
+    throw new EvaluationError('Использование: --list | --local-contract | --local <id> | --live <id>');
   }
   const fixture = FIXTURES.get(id);
   if (!fixture) throw new EvaluationError('Неизвестный ID синтетического примера. См. --list.');
   return { mode, fixture };
+}
+
+function splitsSurrogatePair(source, offset) {
+  const left = source.charCodeAt(offset - 1);
+  const right = source.charCodeAt(offset);
+  return left >= 0xd800 && left <= 0xdbff && right >= 0xdc00 && right <= 0xdfff;
 }
 
 function locate(source, item) {
@@ -35,35 +42,106 @@ function locate(source, item) {
       !Number.isSafeInteger(item.occurrence) || item.occurrence < 1 ||
       item.occurrence > source.length) return null;
   let cursor = 0;
+  let start;
   for (let n = 0; n < item.occurrence; n++) {
-    const start = source.indexOf(item.text, cursor);
+    start = source.indexOf(item.text, cursor);
     if (start === -1) return null;
     cursor = start + item.text.length;
   }
-  return { type: item.type, start: cursor - item.text.length, end: cursor };
+  if (splitsSurrogatePair(source, start) || splitsSurrogatePair(source, cursor)) return null;
+  return { type: item.type, start, end: cursor };
+}
+
+function rangeKey({ type, start, end }) {
+  return type + ':' + start + ':' + end;
+}
+
+function compileFixtures(entries) {
+  const fail = () => { throw new EvaluationError('Повреждена разметка синтетического набора.'); };
+  if (!Array.isArray(entries)) fail();
+  const compiled = new Map();
+  for (const entry of entries) {
+    if (!entry || typeof entry.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(entry.id) ||
+        typeof entry.source !== 'string' || entry.source.length === 0 || compiled.has(entry.id)) fail();
+    const { id, group, source } = entry;
+    if (group === 'contract' && Array.isArray(entry.expected) && !Object.hasOwn(entry, 'target')) {
+      const expected = Array.from(entry.expected, (annotation) => locate(source, annotation));
+      if (expected.includes(null) || new Set(expected.map(rangeKey)).size !== expected.length) fail();
+      compiled.set(id, { id, group, source, expected });
+    } else if (group === 'probe' && !Object.hasOwn(entry, 'expected')) {
+      const target = locate(source, entry.target);
+      if (!target) fail();
+      compiled.set(id, { id, group, source, target });
+    } else {
+      fail();
+    }
+  }
+  return compiled;
+}
+
+const count = () => ({ truePositive: 0, falsePositive: 0, falseNegative: 0, invalid: 0 });
+
+function emptyScore() {
+  return { ...count(), unclassified: 0, byType: Object.fromEntries([...TYPES].map((type) => [type, count()])) };
+}
+
+function addCounts(total, value) {
+  for (const key of Object.keys(count())) total[key] += value[key];
 }
 
 function score(expected, candidates) {
-  const key = ({ type, start, end }) => type + ':' + start + ':' + end;
-  const reference = new Set(expected.map(key));
+  const result = emptyScore();
+  const reference = new Set(expected.map(rangeKey));
   const seen = new Set();
-  let truePositive = 0;
-  let invalid = 0;
+  for (const { type } of expected) {
+    result.falseNegative++;
+    result.byType[type].falseNegative++;
+  }
   for (const candidate of candidates) {
-    const id = candidate ? key(candidate) : null;
-    if (id === null || seen.has(id)) {
+    if (!TYPES.has(candidate?.type)) {
+      result.falsePositive++;
+      result.invalid++;
+      result.unclassified++;
+      continue;
+    }
+    const type = result.byType[candidate.type];
+    const valid = Number.isSafeInteger(candidate.start) && Number.isSafeInteger(candidate.end);
+    const key = valid ? rangeKey(candidate) : null;
+    if (!valid || seen.has(key)) {
+      result.invalid++;
+      type.invalid++;
+    } else {
+      seen.add(key);
+      if (reference.has(key)) {
+        result.truePositive++;
+        type.truePositive++;
+        result.falseNegative--;
+        type.falseNegative--;
+        continue;
+      }
+    }
+    result.falsePositive++;
+    type.falsePositive++;
+  }
+  return result;
+}
+
+function observe(target, candidates) {
+  const seen = new Set();
+  let invalid = 0;
+  let otherFindings = 0;
+  for (const candidate of candidates) {
+    const valid = TYPES.has(candidate?.type) && Number.isSafeInteger(candidate.start) &&
+      Number.isSafeInteger(candidate.end);
+    const key = valid ? rangeKey(candidate) : null;
+    if (!valid || seen.has(key)) {
       invalid++;
       continue;
     }
-    seen.add(id);
-    if (reference.has(id)) truePositive++;
+    seen.add(key);
+    if (key !== rangeKey(target)) otherFindings++;
   }
-  return {
-    truePositive,
-    falsePositive: candidates.length - truePositive,
-    falseNegative: reference.size - truePositive,
-    invalid,
-  };
+  return { fullMatch: seen.has(rangeKey(target)), otherFindings, invalid };
 }
 
 async function deepseek(source, apiKey, fetchImpl) {
@@ -104,26 +182,55 @@ async function deepseek(source, apiKey, fetchImpl) {
   } catch {
     throw new EvaluationError('DeepSeek вернул неполный ответ или неожиданный формат JSON.');
   }
-  return parsed.findings.map((item) => locate(source, item));
+  // Оставляем известный тип у некорректной находки, чтобы учесть ошибку в её категории.
+  return parsed.findings.map((item) => locate(source, item) ??
+    (TYPES.has(item?.type) ? { type: item.type } : null));
 }
 
 async function run(args, { env = process.env, fetchImpl = globalThis.fetch } = {}) {
   const { mode, fixture } = parseArgs(args);
-  if (mode === 'list') return { fixtures: [...FIXTURES.keys()] };
-
-  const { source, expected: annotations } = fixture;
-  const expected = annotations.map((entry) => locate(source, entry));
-  if (expected.includes(null)) throw new EvaluationError('Повреждена разметка синтетического примера.');
-  const { detectCandidates } = await import('../public/detector.mjs');
-  const report = {
-    fixture: fixture.id,
-    expected: expected.length,
-    local: score(expected, detectCandidates(source)),
-  };
-  if (mode === '--live') {
-    const predictions = await deepseek(source, env.DEEPSEEK_API_KEY?.trim(), fetchImpl);
-    report.deepseek = { model: MODEL, ...score(expected, predictions) };
+  if (mode === 'list') {
+    const groups = { contract: [], probe: [] };
+    for (const { id, group } of FIXTURES.values()) groups[group].push(id);
+    return { fixtures: [...FIXTURES.keys()], groups };
   }
+
+  const { detectCandidates } = await import('../public/detector.mjs');
+  if (mode === 'local-contract') {
+    const local = emptyScore();
+    let fixtures = 0;
+    let expected = 0;
+    for (const entry of FIXTURES.values()) {
+      if (entry.group !== 'contract') continue;
+      fixtures++;
+      expected += entry.expected.length;
+      const scores = score(entry.expected, detectCandidates(entry.source));
+      addCounts(local, scores);
+      local.unclassified += scores.unclassified;
+      for (const type of TYPES) addCounts(local.byType[type], scores.byType[type]);
+    }
+    return { group: 'contract', fixtures, expected, local };
+  }
+
+  const { source, group } = fixture;
+  const local = detectCandidates(source);
+  const predictions = mode === '--live'
+    ? await deepseek(source, env.DEEPSEEK_API_KEY?.trim(), fetchImpl)
+    : undefined;
+  if (group === 'probe') {
+    const summary = {
+      fixture: fixture.id,
+      group,
+      targetType: fixture.target.type,
+      local: observe(fixture.target, local),
+    };
+    if (predictions) summary.deepseek = { model: MODEL, ...observe(fixture.target, predictions) };
+    return summary;
+  }
+
+  const report = { fixture: fixture.id, group, expected: fixture.expected.length,
+    local: score(fixture.expected, local) };
+  if (predictions) report.deepseek = { model: MODEL, ...score(fixture.expected, predictions) };
   return report;
 }
 
@@ -137,4 +244,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { run };
+module.exports = { run, compileFixtures };
