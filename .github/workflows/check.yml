@@ -1,0 +1,47 @@
+name: Проверка каркаса
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  skeleton:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      COMPOSE_PROJECT_NAME: doc-anonymizer-ci
+      DB_USER: anonymizer_user
+      DB_NAME: anonymizer_db
+      DB_PASSWORD: disposable-ci-test-only
+      APP_PORT: "3000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Тесты без БД
+        working-directory: backend
+        run: |
+          npm ci
+          npm test
+      - name: Проверка запуска с чистым томом
+        run: |
+          docker compose config --quiet
+          docker compose up --build -d --wait --wait-timeout 90
+          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/ -o /tmp/doc-anonymizer-home.html
+          grep -q '<h1[^>]*>doc-anonymizer</h1>' /tmp/doc-anonymizer-home.html
+          test "$(curl -fsS http://127.0.0.1:3000/api/health)" = '{"status":"ok"}'
+          test -z "$(docker port "$(docker compose ps -q db)")"
+          docker compose stop db
+          status="$(curl -sS -o /tmp/doc-anonymizer-health.json -w '%{http_code}' http://127.0.0.1:3000/api/health)"
+          test "$status" = 503
+          test "$(cat /tmp/doc-anonymizer-health.json)" = '{"status":"unavailable"}'
+      - name: Логи при ошибке
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Очистка тестовых контейнеров и тома
+        if: always()
+        run: docker compose down --volumes

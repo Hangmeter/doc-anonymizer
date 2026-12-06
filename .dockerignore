@@ -1,0 +1,8 @@
+**
+!Dockerfile
+!backend/
+!backend/package.json
+!backend/package-lock.json
+!backend/server.js
+!backend/public/
+!backend/public/**
