@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Маскот Anonymous — SVG/CSS Аватар</title>
+  <style>
+    :root {
+      --bg-card: #16181d;
+      --border-color: #2a2e39;
+      --accent-green: #10b981;
+      --accent-amber: #f59e0b;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+    }
+
+    body {
+      background-color: #0f1115;
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      gap: 20px;
+    }
+
+    /* Контейнер виджета маскота */
+    .anonymus-widget {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 14px 20px;
+      border-radius: 14px;
+      max-width: 460px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Рамка аватара */
+    .avatar-box {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 30%, #262b36, #111318);
+      border: 2px solid var(--border-color);
+      overflow: hidden;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .avatar-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* --- Анимации персонажа --- */
+    /* Легкое покачивание в покое */
+    .agent-group {
+      transform-origin: 50% 90%;
+      animation: idleBreath 4s ease-in-out infinite;
+    }
+
+    @keyframes idleBreath {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2px); }
+    }
+
+    /* Блик на очках */
+    .glasses-glint {
+      opacity: 0.25;
+      transition: opacity 0.3s ease;
+    }
+
+    /* Луч сканера (скрыт в покое) */
+    .scan-beam {
+      opacity: 0;
+      transform: translateY(-20px);
+    }
+
+    /* --- Состояние 1: СКАНИРОВАНИЕ (работает Qwen) --- */
+    .anonymus-widget.is-scanning .avatar-box {
+      border-color: var(--accent-amber);
+      box-shadow: 0 0 15px rgba(245, 158, 11, 0.25);
+    }
+
+    .anonymus-widget.is-scanning .glasses-glint {
+      opacity: 0.85;
+    }
+
+    .anonymus-widget.is-scanning .scan-beam {
+      opacity: 1;
+      animation: laserScan 1.6s ease-in-out infinite alternate;
+    }
+
+    @keyframes laserScan {
+      0% { transform: translateY(-12px); }
+      100% { transform: translateY(24px); }
+    }
+
+    /* --- Состояние 2: ГОТОВО (периметр чист) --- */
+    .anonymus-widget.is-ready .avatar-box {
+      border-color: var(--accent-green);
+      box-shadow: 0 0 15px rgba(16, 185, 129, 0.25);
+    }
+
+    /* Текстовый блок реплики */
+    .agent-speech {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .agent-name {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-green);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .anonymus-widget.is-scanning .agent-name {
+      color: var(--accent-amber);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: currentColor;
+    }
+
+    .agent-text {
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    /* Кнопки для теста состояний */
+    .controls {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: #222630;
+      color: var(--text-main);
+      border: 1px solid #363c4a;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    button:hover {
+      background: #2d323f;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Виджет маскота -->
+  <div class="anonymus-widget" id="mascotWidget">
+    <div class="avatar-box">
+      <svg class="avatar-svg" viewBox="0 0 100 100" xmlns="http://w3.org">
+        <defs>
+          <!-- Градиент лазерного луча -->
+          <linearGradient id="beamGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f59e0b" stop-opacity="0"/>
+            <stop offset="50%" stop-color="#f59e0b" stop-opacity="0.7"/>
+            <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+
+        <g class="agent-group">
+          <!-- Воротник плаща (поднят) -->
+          <path d="M 18 96 L 26 66 L 42 74 L 50 92 L 58 74 L 74 66 L 82 96 Z" fill="#1e222b" stroke="#374151" stroke-width="1.5"/>
+          <path d="M 34 69 L 50 90 L 66 69 L 50 75 Z" fill="#0f1115"/>
+
+          <!-- Силуэт лица (затененный) -->
+          <path d="M 35 45 C 35 63, 42 70, 50 70 C 58 70, 65 63, 65 45 Z" fill="#94a3b8"/>
+          <!-- Тень от полей шляпы на верхней части лица -->
+          <path d="M 35 45 L 65 45 L 64 52 L 36 52 Z" fill="#64748b"/>
+
+          <!-- Черные очки -->
+          <rect x="33" y="46" width="15" height="9" rx="2" fill="#090a0d" stroke="#1f2937" stroke-width="1"/>
+          <rect x="52" y="46" width="15" height="9" rx="2" fill="#090a0d" stroke="#1f2937" stroke-width="1"/>
+          <!-- Перемычка очков -->
+          <line x1="48" y1="49" x2="52" y2="49" stroke="#1f2937" stroke-width="2"/>
+          
+          <!-- Блики на стеклах -->
+          <polygon class="glasses-glint" points="35,47 41,47 37,54 34,54" fill="#38bdf8"/>
+          <polygon class="glasses-glint" points="54,47 60,47 56,54 53,54" fill="#38bdf8"/>
+
+          <!-- Шляпа Федора -->
+          <!-- Тулья шляпы -->
+          <path d="M 31 41 L 35 19 C 35 16, 43 16, 50 18 C 57 16, 65 16, 65 19 L 69 41 Z" fill="#181b22" stroke="#374151" stroke-width="1.5"/>
+          <!-- Лента на шляпе -->
+          <path d="M 32 36 Q 50 39 68 36 L 69 41 Q 50 44 31 41 Z" fill="#10b981"/>
+          <!-- Поля шляпы -->
+          <ellipse cx="50" cy="42" rx="34" ry="5.5" fill="#111318" stroke="#374151" stroke-width="1.5"/>
+        </g>
+
+        <!-- Луч сканирования поверх аватара -->
+        <rect class="scan-beam" x="10" y="35" width="80" height="8" fill="url(#beamGrad)"/>
+      </svg>
+    </div>
+
+    <div class="agent-speech">
+      <div class="agent-name">
+        <span class="status-dot"></span>
+        <span id="agentStatusLabel">ANONYMOUS // В ОЖИДАНИИ</span>
+      </div>
+      <p class="agent-text" id="agentSpeechText">
+        Периметр под контролем. Загружай документ — вычистим всё лишнее перед отправкой в облако.
+      </p>
+    </div>
+  </div>
+
+  <!-- Демо-кнопки переключения состояний для вашего JS -->
+  <div class="controls">
+    <button onclick="setAgentState('idle')">1. Покой</button>
+    <button onclick="setAgentState('scanning')">2. Анализ Qwen</button>
+    <button onclick="setAgentState('ready')">3. Словарь готов</button>
+  </div>
+
+  <script>
+    function setAgentState(state, customMessage) {
+      const widget = document.getElementById('mascotWidget');
+      const label = document.getElementById('agentStatusLabel');
+      const text = document.getElementById('agentSpeechText');
+
+      widget.classList.remove('is-scanning', 'is-ready');
+
+      if (state === 'scanning') {
+        widget.classList.add('is-scanning');
+        label.textContent = 'ANONYMOUS // ЗАЧИСТКА';
+        text.textContent = customMessage || 'Досье принято. Ищу акторов, суммы и скрытые зацепки...';
+      } else if (state === 'ready') {
+        widget.classList.add('is-ready');
+        label.textContent = 'ANONYMOUS // ГОТОВО';
+        text.textContent = customMessage || 'Улики собраны. Проверь легенды в таблице перед выгрузкой JSON.';
+      } else {
+        label.textContent = 'ANONYMOUS // В ОЖИДАНИИ';
+        text.textContent = customMessage || 'Периметр под контролем. Загружай документ — вычистим всё лишнее.';
+      }
+    }
+  </script>
+</body>
+</html>
