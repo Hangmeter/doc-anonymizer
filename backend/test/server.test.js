@@ -72,3 +72,13 @@ test('экран ручных замен и его модули раздаютс
   }
   assert.equal(query.mock.callCount(), 0);
 });
+
+test('инструмент DeepSeek и его тестовые данные не доступны через веб-приложение', async (t) => {
+  const app = buildApp({ pool: { query: t.mock.fn() } });
+  t.after(() => app.close());
+
+  for (const url of ['/tools/deepseek-eval.js', '/tools/deepseek-fixtures.json', '/api/deepseek']) {
+    assert.equal((await app.inject(url)).statusCode, 404);
+  }
+  assert.equal((await app.inject({ method: 'POST', url: '/api/deepseek' })).statusCode, 404);
+});
