@@ -1,0 +1,44 @@
+[
+  {
+    "id": "mixed",
+    "source": "🚀 Почта: qa+lab@demo.test; телефон: +7 (900) 000-00-00; ИНН: 0012345673.",
+    "expected": [
+      {
+        "type": "email",
+        "text": "qa+lab@demo.test",
+        "occurrence": 1
+      },
+      {
+        "type": "phone",
+        "text": "+7 (900) 000-00-00",
+        "occurrence": 1
+      },
+      {
+        "type": "inn",
+        "text": "0012345673",
+        "occurrence": 1
+      }
+    ]
+  },
+  {
+    "id": "repeat",
+    "source": "Первый контакт robot@lab.test.\nПовтор того же контакта: robot@lab.test.",
+    "expected": [
+      {
+        "type": "email",
+        "text": "robot@lab.test",
+        "occurrence": 1
+      },
+      {
+        "type": "email",
+        "text": "robot@lab.test",
+        "occurrence": 2
+      }
+    ]
+  },
+  {
+    "id": "negative",
+    "source": "Тестовые заглушки: nobody@localhost, 0012345674 и 0000000000. Это не контакты.",
+    "expected": []
+  }
+]
