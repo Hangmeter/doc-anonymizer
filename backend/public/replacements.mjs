@@ -14,27 +14,32 @@ function splitsSurrogatePair(text, offset) {
   return left >= 0xd800 && left <= 0xdbff && right >= 0xdc00 && right <= 0xdfff;
 }
 
+export function validateReplacement(source, rule, ruleIndex) {
+  if (!rule || typeof rule !== 'object' || Array.isArray(rule)) {
+    throw new ReplacementError('INVALID_RULE', ruleIndex);
+  }
+  const { start, end, expected, replacement } = rule;
+  if (typeof expected !== 'string' || typeof replacement !== 'string') {
+    throw new ReplacementError('INVALID_RULE', ruleIndex);
+  }
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
+      start < 0 || end <= start || end > source.length ||
+      splitsSurrogatePair(source, start) || splitsSurrogatePair(source, end)) {
+    throw new ReplacementError('INVALID_RANGE', ruleIndex);
+  }
+  if (source.slice(start, end) !== expected) {
+    throw new ReplacementError('STALE_RANGE', ruleIndex);
+  }
+  return { start, end, replacement };
+}
+
 export function applyReplacements(source, rules) {
   if (typeof source !== 'string') throw new ReplacementError('INVALID_SOURCE');
   if (!Array.isArray(rules)) throw new ReplacementError('INVALID_RULES');
 
   const ordered = [];
   for (const [ruleIndex, rule] of rules.entries()) {
-    if (!rule || typeof rule !== 'object' || Array.isArray(rule)) {
-      throw new ReplacementError('INVALID_RULE', ruleIndex);
-    }
-    const { start, end, expected, replacement } = rule;
-    if (typeof expected !== 'string' || typeof replacement !== 'string') {
-      throw new ReplacementError('INVALID_RULE', ruleIndex);
-    }
-    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
-        start < 0 || end <= start || end > source.length ||
-        splitsSurrogatePair(source, start) || splitsSurrogatePair(source, end)) {
-      throw new ReplacementError('INVALID_RANGE', ruleIndex);
-    }
-    if (source.slice(start, end) !== expected) {
-      throw new ReplacementError('STALE_RANGE', ruleIndex);
-    }
+    const { start, end, replacement } = validateReplacement(source, rule, ruleIndex);
     ordered.push({ start, end, replacement, ruleIndex });
   }
 

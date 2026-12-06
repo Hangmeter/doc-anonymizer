@@ -1,9 +1,15 @@
 import { ReplacementError } from './replacements.mjs';
 import { createReview } from './review-state.mjs';
+import { detectCandidates } from './detector.mjs';
 
 const byId = (id) => document.getElementById(id);
 const source = byId('document-source');
 const add = byId('replacement-add');
+const find = byId('detection-find');
+const found = byId('detection-found');
+const noNew = byId('detection-no-new');
+const limited = byId('detection-limited');
+const DETECTION_LIMIT = 100;
 const list = byId('replacement-list');
 const template = byId('replacement-rule-template');
 const approve = byId('replacement-approve');
@@ -37,7 +43,8 @@ function reset() {
   edited.hidden = list.childElementCount === 0;
   list.replaceChildren();
   selectionError.hidden = true;
-  add.disabled = snapshot.trim().length === 0;
+  add.disabled = find.disabled = snapshot.trim().length === 0;
+  found.hidden = noNew.hidden = limited.hidden = true;
   render();
 }
 
@@ -45,6 +52,24 @@ function requireCurrentSource() {
   if (source.value === snapshot) return true;
   reset();
   return false;
+}
+
+function appendRule(index, expected, value = '') {
+  const row = template.content.firstElementChild.cloneNode(true);
+  const replacement = row.querySelector('[data-replacement]');
+  const decision = row.querySelector('[data-decision]');
+  row.querySelector('[data-expected]').textContent = expected;
+  replacement.value = value;
+  replacement.addEventListener('input', () => {
+    if (review.setReplacement(index, replacement.value)) decision.value = 'pending';
+    render();
+  });
+  decision.addEventListener('change', () => {
+    review.setDecision(index, decision.value);
+    render();
+  });
+  list.append(row);
+  return replacement;
 }
 
 add.addEventListener('click', () => {
@@ -60,23 +85,30 @@ add.addEventListener('click', () => {
     return;
   }
 
-  const row = template.content.firstElementChild.cloneNode(true);
-  const replacement = row.querySelector('[data-replacement]');
-  const decision = row.querySelector('[data-decision]');
-  row.querySelector('[data-expected]').textContent = snapshot.slice(start, end);
-  replacement.addEventListener('input', () => {
-    if (review.setReplacement(index, replacement.value)) decision.value = 'pending';
-    render();
-  });
-  decision.addEventListener('change', () => {
-    review.setDecision(index, decision.value);
-    render();
-  });
+  const replacement = appendRule(index, snapshot.slice(start, end));
   selectionError.hidden = true;
   edited.hidden = true;
-  list.append(row);
   render();
   replacement.focus();
+});
+
+find.addEventListener('click', () => {
+  requireCurrentSource();
+  const candidates = detectCandidates(snapshot);
+  let added = 0;
+  for (const { type, start, end, expected } of candidates.slice(0, DETECTION_LIMIT)) {
+    if (review.hasRange(start, end)) continue;
+    const value = byId('detection-mask-' + type).textContent;
+    const index = review.add(start, end, value);
+    appendRule(index, expected, value);
+    added++;
+  }
+  found.hidden = added === 0;
+  noNew.hidden = added !== 0;
+  limited.hidden = candidates.length <= DETECTION_LIMIT;
+  selectionError.hidden = true;
+  edited.hidden = true;
+  render();
 });
 
 approve.addEventListener('click', () => {

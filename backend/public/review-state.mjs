@@ -1,19 +1,30 @@
-import { applyReplacements, ReplacementError } from './replacements.mjs';
+import { applyReplacements, ReplacementError, validateReplacement } from './replacements.mjs';
 
 export function createReview() {
   let source = '';
   let rules = [];
+  const ranges = new Set();
   let approved = null;
 
   function reset(text = '') {
     source = text;
     rules = [];
+    ranges.clear();
     approved = null;
   }
 
-  function add(start, end) {
-    const rule = { start, end, expected: source.slice(start, end), replacement: '', decision: 'pending' };
-    applyReplacements(source, [rule]);
+  function rangeKey(start, end) {
+    return start + ':' + end;
+  }
+
+  function hasRange(start, end) {
+    return ranges.has(rangeKey(start, end));
+  }
+
+  function add(start, end, replacement = '') {
+    const rule = { start, end, expected: source.slice(start, end), replacement, decision: 'pending' };
+    validateReplacement(source, rule);
+    ranges.add(rangeKey(start, end));
     approved = null;
     return rules.push(rule) - 1;
   }
@@ -58,5 +69,5 @@ export function createReview() {
     return currentSource === source ? approved : null;
   }
 
-  return { reset, add, setReplacement, setDecision, preview, approve, exportText };
+  return { reset, add, hasRange, setReplacement, setDecision, preview, approve, exportText };
 }

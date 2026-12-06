@@ -31,6 +31,13 @@
     <section class="review" aria-labelledby="replacement-title" translate="no">
       <h2 id="replacement-title" data-i18n="replacementTitle">Заменить фрагменты</h2>
       <p data-i18n="replacementHelp">Выдели фрагмент в исходнике, добавь его в список и реши, менять ли его.</p>
+      <button id="detection-find" type="button" data-i18n="detectionFind" disabled>Найти email, телефоны и ИНН</button>
+      <p id="detection-found" role="status" data-i18n="detectionFound" hidden>Кандидаты добавлены на проверку. Ничего не заменено автоматически.</p>
+      <p id="detection-no-new" role="status" data-i18n="detectionNoNew" hidden>Новых кандидатов не найдено. Проверь остальные фрагменты вручную.</p>
+      <p id="detection-limited" role="status" data-i18n="detectionLimited" hidden>В список добавляются только первые 100 совпадений. Проверь остальной текст вручную.</p>
+      <span id="detection-mask-email" data-i18n="detectionMaskEmail" hidden>[EMAIL]</span>
+      <span id="detection-mask-phone" data-i18n="detectionMaskPhone" hidden>[ТЕЛЕФОН]</span>
+      <span id="detection-mask-inn" data-i18n="detectionMaskInn" hidden>[ИНН]</span>
       <button id="replacement-add" type="button" data-i18n="replacementAdd" disabled>Добавить выделенное</button>
       <p id="replacement-selection-error" role="status" data-i18n="replacementSelectionError" hidden>Выдели целый непустой фрагмент исходника.</p>
       <p id="replacement-edited" role="status" data-i18n="replacementEdited" hidden>Исходник изменился. Список замен и подтверждение сброшены.</p>
@@ -58,7 +65,7 @@
       <p id="replacement-conflict" role="status" data-i18n="replacementConflict" hidden>Принятые замены пересекаются или больше не подходят. Проверь выделенные фрагменты.</p>
       <p id="replacement-waiting" data-i18n="replacementWaiting" hidden>Проверь все замены и убедись, что хотя бы одна меняет исходный текст.</p>
       <pre id="replacement-result" aria-labelledby="replacement-result-title" hidden></pre>
-      <p data-i18n="replacementWarning">Проверь весь текст копии перед подтверждением: здесь нет автоматического поиска чувствительных данных.</p>
+      <p data-i18n="replacementWarning">Проверь всю копию перед подтверждением: поиск может пропустить чувствительные данные.</p>
       <button id="replacement-approve" type="button" data-i18n="replacementApprove" disabled>Подтвердить копию</button>
       <button id="replacement-download" type="button" data-i18n="replacementDownload" disabled>Скачать TXT</button>
       <p id="replacement-approved" role="status" data-i18n="replacementApproved" hidden>Копия подтверждена. Можно скачать TXT.</p>

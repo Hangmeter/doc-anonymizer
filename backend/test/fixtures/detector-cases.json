@@ -1,0 +1,85 @@
+[
+  {
+    "id": "mixed",
+    "source": "🚀 Почта: qa+lab@demo.test; телефон: +7 (900) 000-00-00; ИНН: 0012345673.",
+    "expected": [
+      [
+        "email",
+        "qa+lab@demo.test"
+      ],
+      [
+        "phone",
+        "+7 (900) 000-00-00"
+      ],
+      [
+        "inn",
+        "0012345673"
+      ]
+    ]
+  },
+  {
+    "id": "repeated-email",
+    "source": "В группу <@> не писать. «robot@lab.test», ещё robot@lab.test.",
+    "expected": [
+      [
+        "email",
+        "robot@lab.test"
+      ],
+      [
+        "email",
+        "robot@lab.test"
+      ]
+    ]
+  },
+  {
+    "id": "phone-formats",
+    "source": "Первый 84950000000. Второй +7 900 000-00-00. Третий 8-800-000-00-00.",
+    "expected": [
+      [
+        "phone",
+        "84950000000"
+      ],
+      [
+        "phone",
+        "+7 900 000-00-00"
+      ],
+      [
+        "phone",
+        "8-800-000-00-00"
+      ]
+    ]
+  },
+  {
+    "id": "inn-checks",
+    "source": "Организация 0012345673; физлицо 001234567887; неверные 0012345674 и 001234567897, 001234567886; заглушка 0000000000.",
+    "expected": [
+      [
+        "inn",
+        "0012345673"
+      ],
+      [
+        "inn",
+        "001234567887"
+      ]
+    ]
+  },
+  {
+    "id": "near-misses",
+    "source": "a..b@demo.test; x@@demo.test; a@localhost; a@demo_test.test; a@-demo.test; яrobot@lab.test; a@demo.testя; +7 700 000-00-00; +7 (900 000-00-00; +790000000000; 89990000000-2; B84950000000; x0012345673; 90012345673Z; 0.0012345673.",
+    "expected": []
+  },
+  {
+    "id": "overlap",
+    "source": "Токен 0012345673@lab.test и формат +7 9000000007.",
+    "expected": [
+      [
+        "email",
+        "0012345673@lab.test"
+      ],
+      [
+        "phone",
+        "+7 9000000007"
+      ]
+    ]
+  }
+]
