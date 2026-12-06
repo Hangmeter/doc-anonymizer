@@ -14,17 +14,21 @@ main {
   padding: 3rem 1.5rem;
 }
 
-.document {
+.document,
+.review {
   margin-top: 2rem;
 }
 
-.document label {
+.document label,
+.review label {
   display: block;
   margin-bottom: 0.25rem;
 }
 
 .document textarea,
-.document pre {
+.document pre,
+.review textarea,
+.review pre {
   box-sizing: border-box;
   width: 100%;
   padding: 0.75rem;
@@ -33,11 +37,21 @@ main {
   font: 1rem/1.5 ui-monospace, monospace;
 }
 
-.document textarea {
+.document textarea,
+.review textarea {
   resize: vertical;
 }
 
-.document pre {
+.document pre,
+.review pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.review li + li {
+  margin-top: 1rem;
+}
+
+.review button {
+  margin-bottom: 0.5rem;
 }

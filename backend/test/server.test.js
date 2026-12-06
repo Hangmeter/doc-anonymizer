@@ -56,3 +56,18 @@ test('движок замен доступен как браузерный ES-м
   assert.match(response.body, /export function applyReplacements\(/);
   assert.equal(query.mock.callCount(), 0);
 });
+
+test('экран ручных замен и его модули раздаются без обращения к БД', async (t) => {
+  const query = t.mock.fn();
+  const app = buildApp({ pool: { query } });
+  t.after(() => app.close());
+  const page = await app.inject('/');
+  assert.match(page.body, /<script type="module" src="\/review-ui\.mjs"><\/script>/);
+  assert.match(page.body, /id="replacement-download"[^>]+disabled/);
+  for (const url of ['/review-ui.mjs', '/review-state.mjs']) {
+    const module = await app.inject(url);
+    assert.equal(module.statusCode, 200);
+    assert.match(module.headers['content-type'], /^(text|application)\/javascript\b/);
+  }
+  assert.equal(query.mock.callCount(), 0);
+});

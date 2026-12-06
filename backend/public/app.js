@@ -5,7 +5,10 @@ async function localize() {
     const response = await fetch('/locales/ru.json');
     if (!response.ok) return;
     const messages = await response.json();
-    for (const element of document.querySelectorAll('[data-i18n]')) {
+    const template = document.getElementById('replacement-rule-template');
+    const elements = [...document.querySelectorAll('[data-i18n]'),
+      ...(template?.content.querySelectorAll('[data-i18n]') ?? [])];
+    for (const element of elements) {
       const message = messages[element.dataset.i18n];
       if (typeof message === 'string') element.textContent = message;
     }
