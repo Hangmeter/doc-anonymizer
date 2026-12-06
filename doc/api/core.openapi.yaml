@@ -1,0 +1,34 @@
+openapi: 3.0.3
+info:
+  title: doc-anonymizer Core API
+  version: 0.1.0
+servers:
+  - url: http://127.0.0.1:3000
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Проверить готовность приложения и доступность PostgreSQL
+      responses:
+        '200':
+          description: PostgreSQL отвечает на проверочный запрос
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+        '503':
+          description: PostgreSQL недоступен или не ответил на проверочный запрос
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [unavailable]

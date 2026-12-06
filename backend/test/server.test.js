@@ -1,0 +1,46 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { buildApp } = require('../server');
+
+test('GET / отдаёт стартовую страницу и локальный словарь без обращения к БД', async (t) => {
+  const query = t.mock.fn();
+  const app = buildApp({ pool: { query } });
+  t.after(() => app.close());
+
+  const page = await app.inject('/');
+  assert.equal(page.statusCode, 200);
+  assert.match(page.headers['content-type'], /^text\/html\b/);
+  assert.match(page.body, /<h1[^>]*>doc-anonymizer<\/h1>/);
+  const locale = await app.inject('/locales/ru.json');
+  assert.equal(locale.statusCode, 200);
+  for (const [, key] of page.body.matchAll(/data-i18n="([^"]+)"/g)) {
+    assert.ok(locale.json()[key]);
+  }
+  assert.equal(query.mock.callCount(), 0);
+});
+
+test('GET /api/health возвращает 200 при доступной БД', async (t) => {
+  const query = t.mock.fn(async () => ({ rows: [{ '?column?': 1 }] }));
+  const app = buildApp({ pool: { query } });
+  t.after(() => app.close());
+
+  const response = await app.inject('/api/health');
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.json(), { status: 'ok' });
+  assert.equal(response.headers['cache-control'], 'no-store');
+  assert.equal(query.mock.callCount(), 1);
+  assert.deepEqual(query.mock.calls[0].arguments, ['SELECT 1']);
+});
+
+test('GET /api/health возвращает 503 и не раскрывает ошибку БД', async (t) => {
+  const query = t.mock.fn(async () => { throw new Error('internal db details'); });
+  const app = buildApp({ pool: { query } });
+  t.after(() => app.close());
+
+  const response = await app.inject('/api/health');
+  assert.equal(response.statusCode, 503);
+  assert.deepEqual(response.json(), { status: 'unavailable' });
+  assert.equal(response.headers['cache-control'], 'no-store');
+});
