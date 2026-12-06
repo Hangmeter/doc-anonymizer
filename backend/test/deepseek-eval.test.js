@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { execFileSync, spawnSync } = require('node:child_process');
 const path = require('node:path');
-const { run } = require('../tools/deepseek-eval');
+const { run, compileFixtures } = require('../tools/deepseek-eval');
 
 const cli = path.join(__dirname, '../tools/deepseek-eval.js');
 const noNetwork = async () => assert.fail('Сетевой вызов не разрешён в этом тесте');
@@ -19,10 +19,20 @@ function reply(findings, finish_reason = 'stop') {
 }
 
 test('CLI перечисляет фиксированные ID и сравнивает локально без ключа и сети', async () => {
-  assert.deepEqual(await run(['--list'], { fetchImpl: noNetwork }), { fixtures: ['mixed', 'repeat', 'negative'] });
+  const list = await run(['--list'], { fetchImpl: noNetwork });
+  assert.deepEqual(list.fixtures.slice(0, 3), ['mixed', 'repeat', 'negative']);
+  assert.equal(list.fixtures.length, 18);
+  assert.equal(new Set(list.fixtures).size, 18);
+  assert.equal(list.groups.contract.length, 15);
+  assert.deepEqual(list.groups.probe, [
+    'probe-email-unicode', 'probe-phone-typographic-dash', 'probe-inn-context',
+  ]);
   const report = await run(['--local', 'mixed'], { fetchImpl: noNetwork, env: {} });
-  assert.deepEqual(report, { fixture: 'mixed', expected: 3,
-    local: { truePositive: 3, falsePositive: 0, falseNegative: 0, invalid: 0 } });
+  assert.equal(report.group, 'contract');
+  assert.equal(report.expected, 3);
+  assert.equal(report.local.truePositive, 3);
+  assert.equal(report.local.falsePositive, 0);
+  assert.equal(report.local.falseNegative, 0);
   const output = execFileSync(process.execPath, [cli, '--local', 'negative'], {
     input: 'Текст из stdin игнорируется',
     encoding: 'utf8',
@@ -34,7 +44,7 @@ test('произвольный текст, пути, неизвестные ре
   let calls = 0;
   const options = { fetchImpl: async () => { calls++; }, env: {} };
   for (const args of [[], ['mixed'], ['--live', '../../etc/file'], ['--live', 'my private text'],
-    ['--live', 'mixed', '/tmp/source.txt'], ['--stdin', 'mixed'], ['--live', '-']]) {
+    ['--live', 'mixed', '/tmp/source.txt'], ['--stdin', 'mixed'], ['--live', '-'], ['--live-contract'], ['--local-contract', 'mixed']]) {
     await assert.rejects(run(args, options), /Использование|Неизвестный ID/);
   }
   await assert.rejects(run(['--live', 'mixed'], options), /DEEPSEEK_API_KEY/);
@@ -69,9 +79,14 @@ test('live: ровно один запрос только с выбранной 
     },
   });
   assert.equal(calls, 1);
-  assert.deepEqual(report.deepseek, {
+  const { byType, unclassified, ...total } = report.deepseek;
+  assert.deepEqual(total, {
     model: 'deepseek-flash', truePositive: 1, falsePositive: 3, falseNegative: 2, invalid: 2,
   });
+  assert.equal(unclassified, 0);
+  assert.deepEqual(byType.email, { truePositive: 1, falsePositive: 2, falseNegative: 0, invalid: 2 });
+  assert.deepEqual(byType.phone, { truePositive: 0, falsePositive: 0, falseNegative: 1, invalid: 0 });
+  assert.deepEqual(byType.inn, { truePositive: 0, falsePositive: 1, falseNegative: 1, invalid: 0 });
   assert.equal(report.local.truePositive, 3);
   assert.doesNotMatch(JSON.stringify(report), /qa\+lab|synthetic-test-token|not-in-input/);
 });
@@ -81,8 +96,8 @@ test('повторяющееся значение считается по отд
     env: { DEEPSEEK_API_KEY: 'synthetic-test-token' },
     fetchImpl: async () => reply([{ type: 'email', text: 'robot@lab.test', occurrence: 2 }]),
   });
-  assert.deepEqual(report.deepseek, {
-    model: 'deepseek-flash', truePositive: 1, falsePositive: 0, falseNegative: 1, invalid: 0,
+  assert.deepEqual(report.deepseek.byType.email, {
+    truePositive: 1, falsePositive: 0, falseNegative: 1, invalid: 0,
   });
   assert.equal(report.local.truePositive, 2);
 });
@@ -103,5 +118,66 @@ test('HTTP-сбои, ошибки транспорта, неполный и не
       fetchImpl: async () => { calls++; return response(); },
     }), (error) => { assert.doesNotMatch(error.message, /FAKE_SECRET/); return message.test(error.message); });
     assert.equal(calls, 1);
+  }
+});
+
+test('неверный диапазон даёт FP и FN; класс неизвестной находки не угадывается', async () => {
+  const report = await run(['--live', 'email-utf16-repeat'], {
+    env: { DEEPSEEK_API_KEY: 'synthetic-test-token' },
+    fetchImpl: async () => reply([
+      { type: 'email', text: 'robot@lab.test', occurrence: 2 },
+      { type: 'email', text: '🚀 robot@lab.test', occurrence: 1 }, // неточные границы
+      { type: 'email', text: '🚀'[0], occurrence: 1 }, // недопустимая граница UTF-16
+      { type: 'unsupported', text: 'robot@lab.test', occurrence: 1 },
+    ]),
+  });
+  assert.deepEqual(report.deepseek.byType.email, {
+    truePositive: 1, falsePositive: 2, falseNegative: 1, invalid: 1,
+  });
+  assert.equal(report.deepseek.falsePositive, 3);
+  assert.equal(report.deepseek.falseNegative, 1);
+  assert.equal(report.deepseek.unclassified, 1);
+});
+
+test('итог только по контракту, а пограничные случаи сообщают совпадение целого фрагмента без оценки TP/FP/FN', async () => {
+  const local = await run(['--local-contract'], { fetchImpl: noNetwork });
+  assert.equal(local.group, 'contract');
+  assert.equal(local.fixtures, 15);
+  assert.equal(local.expected, 13);
+  assert.equal(local.local.truePositive, 13);
+  assert.equal(local.local.falsePositive, 0);
+  assert.equal(local.local.falseNegative, 0);
+  assert.deepEqual(Object.fromEntries(Object.entries(local.local.byType).map(([type, score]) => [type, score.truePositive])),
+    { email: 6, phone: 4, inn: 3 });
+
+  const unicode = await run(['--local', 'probe-email-unicode'], { fetchImpl: noNetwork });
+  const dash = await run(['--local', 'probe-phone-typographic-dash'], { fetchImpl: noNetwork });
+  const context = await run(['--local', 'probe-inn-context'], { fetchImpl: noNetwork });
+  assert.equal(unicode.local.fullMatch, false);
+  assert.equal(dash.local.fullMatch, false);
+  assert.equal(context.group, 'probe');
+  assert.equal(context.local.fullMatch, true);
+  assert.ok([unicode, dash, context].every((report) => !Object.hasOwn(report.local, 'truePositive')));
+
+  const live = await run(['--live', 'probe-email-unicode'], {
+    env: { DEEPSEEK_API_KEY: 'synthetic-test-token' },
+    fetchImpl: async () => reply([
+      { type: 'email', text: 'почта@пример.рф', occurrence: 1 },
+      { type: 'email', text: 'почта@пример.рф', occurrence: 1 },
+    ]),
+  });
+  assert.deepEqual(live.deepseek, { model: 'deepseek-flash', fullMatch: true, otherFindings: 0, invalid: 1 });
+  assert.doesNotMatch(JSON.stringify(live), /почта@пример/);
+});
+
+test('ошибки разметки отклоняются: дубли ID и диапазонов, отсутствующее вхождение, неверная группа', () => {
+  const a = { type: 'email', text: 'robot@lab.test', occurrence: 1 };
+  const base = { id: 'test', group: 'contract', source: '🚀 robot@lab.test', expected: [a] };
+  assert.deepEqual(compileFixtures([base]).get('test').expected, [{ type: 'email', start: 3, end: 17 }]);
+  for (const cases of [[base, base], [{ ...base, expected: [a, a] }],
+    [{ ...base, expected: [{ ...a, occurrence: 2 }] }], [{ ...base, group: 'unknown' }],
+    [{ ...base, expected: [{ ...a, text: '🚀'[0] }] }],
+    [{ id: 'probe', group: 'probe', source: base.source, expected: [], target: a }]]) {
+    assert.throws(() => compileFixtures(cases), /Повреждена разметка/);
   }
 });
