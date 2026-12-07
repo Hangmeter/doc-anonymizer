@@ -38,3 +38,17 @@ PYTHON="$PWD/.venv-ner/bin/python" node backend/tools/ner-org-eval.js
 ```
 
 Команда не принимает пользовательский текст и не вызывает внешних API. JSON содержит итог и ошибки по каждому примеру. Результаты выше получены на Python 3.10.22 с версиями из `ner-service/requirements.txt`.
+
+
+### Если на Debian уже установлен Python 3.11
+
+Исходный отчёт также воспроизведён на Debian с Python 3.11.2. Системный Python менять не нужно; `uv` не обязателен. Используйте отдельное окружение, не переиспользуя каталог виртуального окружения другой версии Python:
+
+```sh
+python3.11 -m venv .venv-ner311
+.venv-ner311/bin/pip install setuptools==80.9.0 wheel==0.45.1
+.venv-ner311/bin/pip install --no-build-isolation --no-deps -r ner-service/requirements.txt
+PYTHON="$PWD/.venv-ner311/bin/python" node backend/tools/ner-org-eval.js
+```
+
+Ожидается `rawReplacement.exact: 0` и `quotedOnly.exact: 8`. [Отдельная проверка допуска](ner-org-holdout.md) запускается с `--holdout`; её результат не следует смешивать с этой статистикой.

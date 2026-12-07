@@ -4,6 +4,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { normalizeFindings } = require('../ner-pilot');
 const fixtures = require('./ner-org-fixtures.json');
+const holdout = require('./ner-org-holdout.json');
 
 const metrics = () => ({
   exact: 0, missed: 0, clipped: 0, overextended: 0, shifted: 0,
@@ -126,23 +127,35 @@ function compare(entries, byId) {
   };
 }
 
+function gateFor({ exact, clipped, overextended, shifted, extra, ambiguous, manualProposed }) {
+  const accepted = exact > 0 && [clipped, overextended, shifted, extra, ambiguous, manualProposed]
+    .every(count => count === 0);
+  return { accepted, decision: accepted ? 'admit' : 'keep-disabled' };
+}
+
 function run() {
-  if (process.argv.length !== 2) throw new Error('Команда не принимает документы или параметры.');
+  const args = process.argv.slice(2);
+  const control = args.length === 1 && args[0] === '--holdout';
+  if (args.length && !control) throw new Error('Разрешён только параметр --holdout.');
   const worker = spawnSync(process.env.PYTHON || 'python3',
-    [path.resolve(__dirname, '../../ner-service/org_eval.py')], {
+    [path.resolve(__dirname, '../../ner-service/org_eval.py'), ...args], {
       encoding: 'utf8', timeout: 120_000, env: { ...process.env, OPENBLAS_NUM_THREADS: '1' },
     });
   if (worker.status !== 0) throw new Error('Не удалось запустить Natasha. Проверь Python и зависимости.');
-  return compare(fixtures, JSON.parse(worker.stdout));
+  const report = compare(control ? holdout : fixtures, JSON.parse(worker.stdout));
+  if (!control) return report;
+  return { ...report, gate: gateFor(report.totals.quotedOnly) };
 }
 
 if (require.main === module) {
   try {
-    console.log(JSON.stringify(run(), null, 2));
+    const report = run();
+    console.log(JSON.stringify(report, null, 2));
+    if (report.gate && !report.gate.accepted) process.exitCode = 1;
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
   }
 }
 
-module.exports = { validateFixtures, score, projectQuoted, compare };
+module.exports = { validateFixtures, score, projectQuoted, compare, gateFor };
