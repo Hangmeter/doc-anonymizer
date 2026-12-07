@@ -32,3 +32,65 @@ paths:
                   status:
                     type: string
                     enum: [unavailable]
+  /api/ner-pilot/fixtures:
+    get:
+      operationId: listNerPilotFixtures
+      summary: Показать встроенные синтетические примеры (только в opt-in пилоте)
+      responses:
+        '200':
+          description: Список из каталога на сервере
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [fixtures]
+                properties:
+                  fixtures:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, text]
+                      properties:
+                        id: { type: string }
+                        text: { type: string }
+        '404': { description: Пилот выключен }
+  /api/ner-pilot/detect:
+    post:
+      operationId: detectNerPilotFixture
+      summary: Получить кандидатов для встроенного синтетического примера
+      description: Клиент передаёт только идентификатор, текст берётся из серверного каталога.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [fixtureId]
+              properties:
+                fixtureId: { type: string }
+      responses:
+        '200':
+          description: Полуоткрытые диапазоны в единицах UTF-16 без найденного текста
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [offsetUnit, findings]
+                properties:
+                  offsetUnit: { type: string, enum: [utf-16] }
+                  findings:
+                    type: array
+                    items:
+                      type: object
+                      required: [type, start, end, source]
+                      properties:
+                        type: { type: string, enum: [PER, ORG, LOC, ADDRESS] }
+                        start: { type: integer, minimum: 0 }
+                        end: { type: integer, minimum: 1 }
+                        source: { type: string, enum: [natasha, yargy] }
+        '400': { description: Неизвестный ID или недопустимое тело }
+        '404': { description: Пилот выключен }
+        '413': { description: Превышен предел размера тела }
+        '415': { description: Требуется application/json }
+        '503': { description: Сервис отказал, истёк таймаут или ответ не прошёл валидацию }
