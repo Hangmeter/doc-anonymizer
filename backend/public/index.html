@@ -9,6 +9,7 @@
   <script src="/app.js" defer></script>
   <script type="module" src="/review-ui.mjs"></script>
   <script type="module" src="/ner-pilot-ui.mjs"></script>
+  <script type="module" src="/ner-trusted-ui.mjs"></script>
   <script type="module" src="/txt-import-ui.mjs"></script>
 </head>
 <body>
@@ -63,6 +64,18 @@
       <span id="detection-mask-email" data-i18n="detectionMaskEmail" hidden>[EMAIL]</span>
       <span id="detection-mask-phone" data-i18n="detectionMaskPhone" hidden>[ТЕЛЕФОН]</span>
       <span id="detection-mask-inn" data-i18n="detectionMaskInn" hidden>[ИНН]</span>
+      <span id="ner-mask-PER" data-i18n="nerMaskPerson" hidden>[ИМЯ]</span>
+      <span id="ner-mask-LOC" data-i18n="nerMaskLoc" hidden>[МЕСТО]</span>
+      <span id="ner-mask-ORG" data-i18n="nerMaskOrg" hidden>[ОРГАНИЗАЦИЯ]</span>
+      <span id="ner-mask-ADDRESS" data-i18n="nerMaskAddress" hidden>[АДРЕС]</span>
+      <div id="ner-trusted" hidden>
+        <p id="ner-trusted-help" data-i18n="nerTrustedHelp">Текст будет передан на доверенный сервер для поиска ФИО и географических названий. Продолжить?</p>
+        <button id="ner-trusted-find" data-i18n="nerTrustedFind" type="button" aria-describedby="ner-trusted-help" disabled>Найти ФИО и географию</button>
+        <p id="ner-trusted-busy" data-i18n="nerTrustedBusy" role="status" hidden>Ищу ФИО и географические названия.</p>
+        <p id="ner-trusted-done" data-i18n="nerTrustedDone" role="status" hidden>Поиск завершён. Проверь список кандидатов и исходный текст.</p>
+        <p id="ner-trusted-limit" data-i18n="nerTrustedLimit" role="status" hidden>Текст превышает лимит поиска: 10 000 символов или 64 КиБ в запросе. Текст не обрезан; ручные замены доступны.</p>
+        <p id="ner-trusted-unavailable" data-i18n="nerTrustedUnavailable" role="status" hidden>Поиск Natasha недоступен. Локальный поиск и ручные замены работают.</p>
+      </div>
       <div id="ner-pilot" hidden>
         <p data-i18n="nerPilotHelp">Пилот Natasha + Yargy работает только на встроенных вымышленных примерах.</p>
         <label for="ner-fixture" data-i18n="nerPilotFixture">Пилотный пример</label>
@@ -71,10 +84,6 @@
         <button id="ner-find" type="button" data-i18n="nerPilotFind" disabled>Найти Natasha + Yargy</button>
         <p id="ner-result" role="status" data-i18n="nerPilotResult" hidden>Прогон завершён. Проверь предложенные кандидаты.</p>
         <p id="ner-unavailable" role="status" data-i18n="nerPilotUnavailable" hidden>Natasha + Yargy недоступны. Локальный поиск и ручные замены работают.</p>
-        <span id="ner-mask-PER" data-i18n="nerMaskPerson" hidden>[ИМЯ]</span>
-        <span id="ner-mask-ORG" data-i18n="nerMaskOrg" hidden>[ОРГАНИЗАЦИЯ]</span>
-        <span id="ner-mask-LOC" data-i18n="nerMaskLoc" hidden>[МЕСТО]</span>
-        <span id="ner-mask-ADDRESS" data-i18n="nerMaskAddress" hidden>[АДРЕС]</span>
       </div>
       <p id="replacement-edited" role="status" data-i18n="replacementEdited" hidden>Исходник изменился. Список замен и подтверждение сброшены.</p>
       <p id="replacement-value-help" data-i18n="replacementValueHelp">Пустой текст замены удаляет фрагмент.</p>

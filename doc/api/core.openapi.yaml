@@ -94,3 +94,67 @@ paths:
         '413': { description: Превышен предел размера тела }
         '415': { description: Требуется application/json }
         '503': { description: Сервис отказал, истёк таймаут или ответ не прошёл валидацию }
+  /api/ner/config:
+    servers:
+      - url: https://127.0.0.1:3000
+    get:
+      operationId: getTrustedNerConfig
+      summary: Получить лимиты рабочего поиска ФИО и географических названий
+      description: Только в доверенном режиме. TLS требует действующий клиентский сертификат при установлении соединения.
+      responses:
+        '200':
+          description: Лимиты поиска (ответ не кэшируется)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [maxCodePoints, maxBytes]
+                properties:
+                  maxCodePoints: { type: integer, enum: [10000] }
+                  maxBytes: { type: integer, enum: [65536] }
+        '403': { description: Запрос не допущен }
+        '404': { description: Рабочий режим выключен }
+  /api/ner/detect:
+    servers:
+      - url: https://127.0.0.1:3000
+    post:
+      operationId: detectTrustedNer
+      summary: Предложить ФИО и географические названия на ручную проверку
+      description: Только HTTPS с клиентским сертификатом. Не более 10000 Unicode-кодовых точек и 65536 байт JSON; исходник не возвращается.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 10000 }
+      responses:
+        '200':
+          description: Полуоткрытые диапазоны UTF-16 для переданного снимка (ответ не кэшируется)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [offsetUnit, findings]
+                properties:
+                  offsetUnit: { type: string, enum: [utf-16] }
+                  findings:
+                    type: array
+                    maxItems: 200
+                    items:
+                      type: object
+                      required: [type, start, end, source]
+                      properties:
+                        type: { type: string, enum: [PER, LOC] }
+                        start: { type: integer, minimum: 0 }
+                        end: { type: integer, minimum: 1 }
+                        source: { type: string, enum: [natasha] }
+        '400': { description: Недопустимое тело или параметры }
+        '403': { description: Запрос не допущен }
+        '404': { description: Рабочий режим выключен }
+        '413': { description: Превышен лимит JSON или длины текста }
+        '415': { description: Требуется application/json }
+        '503': { description: Natasha недоступна, истёк таймаут или ответ не прошёл валидацию }

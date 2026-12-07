@@ -49,16 +49,17 @@ class Detector:
         self.tagger = NewsNERTagger(NewsEmbedding())
         self.address = AddrExtractor(MorphVocab())
 
-    def find(self, text):
+    def find(self, text, names_only=False):
         doc = Doc(text)
         doc.segment(self.segmenter)
         doc.tag_ner(self.tagger)
         named_entities = [
             {"type": span.type, "start": span.start, "end": span.stop, "source": "natasha"}
             for span in doc.spans
-            if span.type in NER_TYPES
+            if span.type in ({'PER', 'LOC'} if names_only else NER_TYPES)
         ]
-        return sorted([*named_entities, *address_findings(self.address, text)],
+        addresses = [] if names_only else address_findings(self.address, text)
+        return sorted([*named_entities, *addresses],
                       key=lambda hit: (hit['start'], hit['end'], hit['type']))
 
 
@@ -86,7 +87,7 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200, {"status": "ok"})
 
     def do_POST(self):
-        if self.path != "/detect":
+        if self.path not in {"/detect", "/detect-names"}:
             return self.reply(404, {"error": "not_found"})
         if self.headers.get_content_type() != "application/json":
             return self.reply(415, {"error": "unsupported_media_type"})
@@ -111,7 +112,7 @@ class Handler(BaseHTTPRequestHandler):
         if len(text) > MAX_CODE_POINTS:
             return self.reply(413, {"error": "input_too_large"})
         try:
-            findings = self.server.detector.find(text)
+            findings = self.server.detector.find(text, names_only=self.path == "/detect-names")
         except Exception:
             return self.reply(500, {"error": "detection_failed"})
         self.reply(200, {"offsetUnit": "unicode-code-point", "findings": findings})

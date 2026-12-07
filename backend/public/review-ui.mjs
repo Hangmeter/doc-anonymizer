@@ -158,7 +158,7 @@ find.addEventListener('click', () => {
   render();
 });
 
-source.addEventListener('ner-pilot-findings', ({ detail }) => {
+source.addEventListener('ner-findings', ({ detail }) => {
   if (!requireCurrentSource() || !Array.isArray(detail)) return;
   for (const { type, start, end } of detail) {
     if (!['PER', 'ORG', 'LOC', 'ADDRESS'].includes(type) || review.hasRange(start, end)) continue;
