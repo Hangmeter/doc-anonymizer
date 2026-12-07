@@ -55,3 +55,19 @@ main {
 .review button {
   margin-bottom: 0.5rem;
 }
+
+.paste-dialog {
+  box-sizing: border-box;
+  width: min(36rem, calc(100% - 2rem));
+  padding: 1.25rem;
+  border: 1px solid GrayText;
+  border-radius: 0.5rem;
+}
+
+.paste-dialog h2 {
+  margin-top: 0;
+}
+
+.paste-dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}

@@ -20,11 +20,9 @@
     </div>
     <section class="document" aria-labelledby="document-title" translate="no">
       <h2 id="document-title" data-i18n="documentTitle">Исходный документ</h2>
-      <label for="document-source" data-i18n="sourceLabel">Вставь текст</label>
-      <textarea id="document-source" rows="8" autocomplete="off" spellcheck="false"
-        autocorrect="off" autocapitalize="off" aria-describedby="document-note"></textarea>
       <p id="document-note" data-i18n="documentNote">Текст остаётся в этой вкладке и сбрасывается при перезагрузке.</p>
-      <button id="txt-open" type="button" data-i18n="txtOpen">Открыть TXT</button>
+      <button id="txt-open" type="button" data-i18n="txtOpen">Загрузить</button>
+      <button id="paste-open" type="button" aria-haspopup="dialog" data-i18n="pasteOpen">Вставить из буфера</button>
       <input id="txt-picker" type="file" accept=".txt" hidden>
       <span id="txt-confirm" data-i18n="txtConfirm" hidden>Заменить текущий текст? Правила замен и подтверждение копии будут сброшены.</span>
       <button id="document-clear" type="button" data-i18n="clearDocument" disabled>Очистить</button>
@@ -37,9 +35,25 @@
         <p data-txt-status="empty" data-i18n="txtEmpty" hidden>В файле нет текста.</p>
         <p data-txt-status="multiple" data-i18n="txtMultiple" hidden>Можно открыть только один TXT.</p>
       </div>
-      <h3 id="preview-title" data-i18n="previewTitle">Предпросмотр исходника</h3>
-      <p id="preview-empty" data-i18n="emptyPreview">Вставь непустой текст, чтобы увидеть предпросмотр.</p>
+      <h3 id="preview-title" tabindex="-1" data-i18n="previewTitle">Предпросмотр исходника</h3>
+      <p id="preview-empty" data-i18n="emptyPreview">Загрузи TXT или вставь текст, чтобы увидеть предпросмотр.</p>
       <pre id="document-preview" aria-labelledby="preview-title" hidden></pre>
+      <div id="document-selection" hidden>
+        <label for="document-source" data-i18n="sourceLabel">Выдели фрагмент для ручной замены</label>
+        <textarea id="document-source" rows="5" readonly autocomplete="off" spellcheck="false"
+          autocorrect="off" autocapitalize="off" aria-describedby="document-note"></textarea>
+      </div>
+      <dialog id="paste-dialog" class="paste-dialog" aria-labelledby="paste-title">
+        <form id="paste-form" method="dialog">
+          <h2 id="paste-title" data-i18n="pasteOpen">Вставить из буфера</h2>
+          <label for="paste-text" data-i18n="pasteLabel">Вставь текст документа</label>
+          <textarea id="paste-text" rows="8" autofocus autocomplete="off" spellcheck="false"
+            autocorrect="off" autocapitalize="off" aria-describedby="paste-empty"></textarea>
+          <p id="paste-empty" role="status" data-i18n="pasteEmpty" hidden>Вставь непустой текст, чтобы продолжить.</p>
+          <button id="paste-continue" type="submit" data-i18n="pasteContinue">Продолжить</button>
+          <button id="paste-cancel" type="button" data-i18n="pasteCancel">Отмена</button>
+        </form>
+      </dialog>
     </section>
     <section class="review" aria-labelledby="replacement-title" translate="no">
       <h2 id="replacement-title" data-i18n="replacementTitle">Заменить фрагменты</h2>

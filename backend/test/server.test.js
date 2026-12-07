@@ -88,6 +88,8 @@ test('импорт TXT раздаёт клиентский модуль без �
   const app = buildApp({ pool: { query } });
   t.after(() => app.close());
   const page = await app.inject('/');
+  assert.match(page.body, /<button id="paste-open"[^>]*aria-haspopup="dialog"/);
+  assert.match(page.body, /<form id="paste-form" method="dialog">/);
   assert.match(page.body, /<input id="txt-picker" type="file" accept="\.txt" hidden>/);
   for (const url of ['/txt-import.mjs', '/txt-import-ui.mjs']) {
     const response = await app.inject(url);

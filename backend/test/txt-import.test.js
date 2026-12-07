@@ -112,3 +112,21 @@ test('позднее чтение и поздняя ошибка не затир
   assert.deepEqual(page.writes, ['Последний файл']);
   assert.equal(page.statuses.at(-1), 'done');
 });
+
+test('модальная вставка не затирает исходник до подтверждения, сохраняет пробелы и аннулирует старый импорт', async () => {
+  const { createTxtImporter } = await import('../public/txt-import.mjs');
+  const page = setup(createTxtImporter, 'Старый исходник');
+  assert.equal(page.importer.importText(' \n\t'), 'empty');
+  assert.equal(page.confirms(), 0);
+  assert.equal(page.importer.importText('Новый'), 'cancelled');
+  assert.equal(page.source(), 'Старый исходник');
+  assert.equal(page.confirms(), 1);
+  page.allowReplace();
+  const fileRead = delayed('late.txt', 'Не применять');
+  const pending = page.importer.importFiles([fileRead.file]);
+  assert.equal(page.importer.importText('  🚀 Текст\n\tСохранить отступ '), 'applied');
+  fileRead.finish();
+  await pending;
+  assert.deepEqual(page.writes, ['  🚀 Текст\n\tСохранить отступ ']);
+  assert.equal(page.confirms(), 2);
+});

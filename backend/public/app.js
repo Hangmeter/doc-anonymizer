@@ -32,6 +32,7 @@ async function checkAvailability() {
 function initDocumentPreview() {
   const source = document.getElementById('document-source');
   const preview = document.getElementById('document-preview');
+  const selection = document.getElementById('document-selection');
   const empty = document.getElementById('preview-empty');
   const clear = document.getElementById('document-clear');
 
@@ -41,6 +42,7 @@ function initDocumentPreview() {
     // Не интерпретируем исходник как HTML и не нормализуем его для предпросмотра.
     preview.textContent = hasContent ? text : '';
     preview.hidden = !hasContent;
+    selection.hidden = !hasContent;
     empty.hidden = hasContent;
     clear.disabled = text.length === 0;
   }
@@ -53,7 +55,7 @@ function initDocumentPreview() {
   source.addEventListener('input', render);
   clear.addEventListener('click', () => {
     reset();
-    source.focus();
+    document.getElementById('paste-open').focus();
   });
   // Не восстанавливаем исходник при возвращении к странице из истории браузера.
   window.addEventListener('pageshow', reset);
