@@ -48,8 +48,41 @@ main {
   overflow-wrap: anywhere;
 }
 
-.review li + li {
-  margin-top: 1rem;
+.replacement-table {
+  overflow-x: auto;
+}
+
+.replacement-table table {
+  width: 100%;
+  min-width: 32rem;
+  border-collapse: collapse;
+}
+
+.replacement-table th,
+.replacement-table td {
+  padding: 0.5rem;
+  border-bottom: 1px solid GrayText;
+  text-align: left;
+  vertical-align: top;
+}
+
+.replacement-table td:nth-child(-n+2) {
+  width: 40%;
+}
+
+.replacement-table pre {
+  margin: 0;
+}
+
+.replacement-highlight {
+  background: #b7edbd;
+  color: #143b1e;
+}
+
+@media (forced-colors: active) {
+  .replacement-highlight {
+    outline: 1px solid currentColor;
+  }
 }
 
 .review button {

@@ -34,6 +34,10 @@ export function validateReplacement(source, rule, ruleIndex) {
 }
 
 export function applyReplacements(source, rules) {
+  return describeReplacements(source, rules).output;
+}
+
+export function describeReplacements(source, rules) {
   if (typeof source !== 'string') throw new ReplacementError('INVALID_SOURCE');
   if (!Array.isArray(rules)) throw new ReplacementError('INVALID_RULES');
 
@@ -46,12 +50,17 @@ export function applyReplacements(source, rules) {
   // Сортируем копию правил, а границы всегда читаем из исходной строки.
   ordered.sort((a, b) => a.start - b.start);
   const parts = [];
+  const highlights = [];
   let cursor = 0;
+  let outputEnd = 0;
   for (const { start, end, replacement, ruleIndex } of ordered) {
     if (start < cursor) throw new ReplacementError('OVERLAP', ruleIndex);
+    const outputStart = outputEnd + (start - cursor);
+    outputEnd = outputStart + replacement.length;
+    highlights.push({ start, end, outputStart, outputEnd });
     parts.push(source.slice(cursor, start), replacement);
     cursor = end;
   }
   parts.push(source.slice(cursor));
-  return parts.join('');
+  return { output: parts.join(''), highlights };
 }

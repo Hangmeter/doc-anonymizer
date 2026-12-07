@@ -63,25 +63,35 @@
       <span id="detection-mask-phone" data-i18n="detectionMaskPhone" hidden>[ТЕЛЕФОН]</span>
       <span id="detection-mask-inn" data-i18n="detectionMaskInn" hidden>[ИНН]</span>
       <p id="replacement-edited" role="status" data-i18n="replacementEdited" hidden>Исходник изменился. Список замен и подтверждение сброшены.</p>
-      <ol id="replacement-list"></ol>
+      <p id="replacement-value-help" data-i18n="replacementValueHelp">Пустой текст замены удаляет фрагмент.</p>
+      <div id="replacement-table" class="replacement-table" hidden>
+        <table aria-labelledby="replacement-title">
+          <thead>
+            <tr>
+              <th scope="col" id="replacement-original-label" data-i18n="replacementOriginal">Исходный фрагмент</th>
+              <th scope="col" id="replacement-value-label" data-i18n="replacementValue">Текст замены</th>
+              <th scope="col" id="replacement-decision-label" data-i18n="replacementDecision">Решение</th>
+            </tr>
+          </thead>
+          <tbody id="replacement-list"></tbody>
+        </table>
+      </div>
       <template id="replacement-rule-template">
-        <li>
-          <span data-i18n="replacementOriginal">Исходный фрагмент</span>
-          <pre data-expected></pre>
-          <label>
-            <span data-i18n="replacementValue">Текст замены (пусто — удалить фрагмент)</span>
+        <tr>
+          <td><pre data-expected></pre></td>
+          <td>
             <textarea data-replacement rows="2" autocomplete="off" spellcheck="false"
-              autocorrect="off" autocapitalize="off"></textarea>
-          </label>
-          <label>
-            <span data-i18n="replacementDecision">Решение</span>
-            <select data-decision>
+              autocorrect="off" autocapitalize="off" aria-labelledby="replacement-value-label"
+              aria-describedby="replacement-value-help"></textarea>
+          </td>
+          <td>
+            <select data-decision aria-labelledby="replacement-decision-label">
               <option value="pending" data-i18n="replacementPending">Не проверено</option>
               <option value="accepted" data-i18n="replacementAccept">Принять</option>
               <option value="rejected" data-i18n="replacementReject">Отклонить</option>
             </select>
-          </label>
-        </li>
+          </td>
+        </tr>
       </template>
       <h3 id="replacement-result-title" data-i18n="replacementResultTitle">Предпросмотр копии</h3>
       <p id="replacement-conflict" role="status" data-i18n="replacementConflict" hidden>Принятые замены пересекаются или больше не подходят. Проверь выделенные фрагменты.</p>

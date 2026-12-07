@@ -11,6 +11,7 @@ const found = byId('detection-found');
 const noNew = byId('detection-no-new');
 const limited = byId('detection-limited');
 const DETECTION_LIMIT = 100;
+const table = byId('replacement-table');
 const list = byId('replacement-list');
 const template = byId('replacement-rule-template');
 const approve = byId('replacement-approve');
@@ -24,12 +25,43 @@ const edited = byId('replacement-edited');
 
 const review = createReview();
 let snapshot = '';
+let sourceHighlightKey = '';
+
+function showHighlights(panel, text, ranges) {
+  if (!ranges.some(({ start, end }) => start !== end)) {
+    panel.textContent = text;
+    return;
+  }
+
+  const content = document.createDocumentFragment();
+  let cursor = 0;
+  for (const { start, end } of ranges) {
+    if (start === end) continue;
+    if (start > cursor) content.append(text.slice(cursor, start));
+    const mark = document.createElement('mark');
+    mark.className = 'replacement-highlight';
+    mark.textContent = text.slice(start, end);
+    content.append(mark);
+    cursor = end;
+  }
+  if (cursor < text.length) content.append(text.slice(cursor));
+  panel.replaceChildren(content);
+}
 
 function render() {
   const state = review.preview();
   const confirmed = review.exportText(source.textContent) !== null;
+  const key = state.highlights.map(({ start, end }) => start + ':' + end).join(',');
+  // Если диапазоны не изменились, оставляем DOM исходника и выделение на месте.
+  if (sourceHighlightKey !== key) {
+    showHighlights(source, snapshot, state.highlights);
+    sourceHighlightKey = key;
+  }
   // Даже скрытый предпросмотр не должен содержать устаревшую копию.
-  result.textContent = state.output ?? '';
+  showHighlights(result, state.output ?? '', state.highlights.map(({ outputStart, outputEnd }) => ({
+    start: outputStart, end: outputEnd,
+  })));
+  table.hidden = list.childElementCount === 0;
   result.hidden = state.output === null;
   conflict.hidden = state.error === null;
   waiting.hidden = list.childElementCount === 0 || state.canApprove || state.error !== null;
@@ -40,6 +72,8 @@ function render() {
 
 function reset() {
   snapshot = source.textContent;
+  if (sourceHighlightKey) source.textContent = snapshot;
+  sourceHighlightKey = '';
   review.reset(snapshot);
   edited.hidden = list.childElementCount === 0;
   list.replaceChildren();

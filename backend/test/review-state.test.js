@@ -93,3 +93,35 @@ test('экспорт совпадает с UTF-8 копией для синте�
   assert.equal(review.approve(source), true);
   assert.deepEqual(Buffer.from(review.exportText(source), 'utf8'), Buffer.from(expectedOutput, 'utf8'));
 });
+
+test('подсветка связывает исходные и выходные диапазоны по UTF-16, в том числе при удалении', async () => {
+  const source = '🚀 робот\nробот\nX tail';
+  const review = await setup(source);
+  add(review, source, 'X', '', 'accepted');
+  add(review, source, 'робот', '<b>🚲</b>', 'accepted', 9);
+  const pending = add(review, source, '🚀', 'Б', 'pending');
+  const changed = review.preview();
+  assert.equal(changed.output, '🚀 робот\n<b>🚲</b>\n tail');
+  assert.equal(changed.canApprove, false);
+  assert.deepEqual(changed.highlights, [
+    { start: 9, end: 14, outputStart: 9, outputEnd: 18 },
+    { start: 15, end: 16, outputStart: 19, outputEnd: 19 },
+  ]);
+  review.setDecision(pending, 'accepted');
+  assert.deepEqual(review.preview().highlights.map((r) => r.outputStart), [0, 8, 18]);
+  review.setReplacement(pending, 'новый');
+  assert.deepEqual(review.preview().highlights, changed.highlights);
+  review.reset(source);
+  assert.deepEqual(review.preview().highlights, []);
+});
+
+test('при конфликте нет ни частичной копии, ни подсветки', async () => {
+  const source = 'группа ABC';
+  const review = await setup(source);
+  add(review, source, 'ABC', 'X', 'accepted');
+  const overlap = add(review, source, 'AB', 'Y', 'accepted');
+  assert.deepEqual(review.preview(), { output: null, highlights: [], error: 'OVERLAP', canApprove: false });
+  review.setDecision(overlap, 'rejected');
+  assert.equal(review.preview().highlights.length, 1);
+  assert.equal(review.preview().output, 'группа X');
+});
