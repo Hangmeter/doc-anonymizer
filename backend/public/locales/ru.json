@@ -47,5 +47,15 @@
   "pasteLabel": "Вставь текст документа",
   "pasteEmpty": "Вставь непустой текст, чтобы продолжить.",
   "pasteContinue": "Продолжить",
-  "pasteCancel": "Отмена"
+  "pasteCancel": "Отмена",
+  "nerPilotHelp": "Пилот Natasha + Yargy работает только на встроенных вымышленных примерах.",
+  "nerPilotFixture": "Пилотный пример",
+  "nerPilotOpen": "Открыть пример",
+  "nerPilotFind": "Найти Natasha + Yargy",
+  "nerPilotResult": "Прогон завершён. Проверь предложенные кандидаты.",
+  "nerPilotUnavailable": "Natasha + Yargy недоступны. Локальный поиск и ручные замены работают.",
+  "nerMaskPerson": "[ИМЯ]",
+  "nerMaskOrg": "[ОРГАНИЗАЦИЯ]",
+  "nerMaskLoc": "[МЕСТО]",
+  "nerMaskAddress": "[АДРЕС]"
 }

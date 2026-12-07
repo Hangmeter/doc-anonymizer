@@ -158,6 +158,21 @@ find.addEventListener('click', () => {
   render();
 });
 
+source.addEventListener('ner-pilot-findings', ({ detail }) => {
+  if (!requireCurrentSource() || !Array.isArray(detail)) return;
+  for (const { type, start, end } of detail) {
+    if (!['PER', 'ORG', 'LOC', 'ADDRESS'].includes(type) || review.hasRange(start, end)) continue;
+    const value = byId('ner-mask-' + type).textContent;
+    try {
+      const index = review.add(start, end, value);
+      appendRule(index, snapshot.slice(start, end), value);
+    } catch (error) {
+      if (!(error instanceof ReplacementError)) throw error;
+    }
+  }
+  render();
+});
+
 approve.addEventListener('click', () => {
   if (requireCurrentSource()) review.approve(source.textContent);
   render();

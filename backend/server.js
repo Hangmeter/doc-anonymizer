@@ -4,9 +4,10 @@ const path = require('node:path');
 const Fastify = require('fastify');
 const fastifyStatic = require('@fastify/static');
 const { Pool } = require('pg');
+const { createNerDetector, registerNerPilot } = require('./ner-pilot');
 
-function buildApp({ pool, logger = false } = {}) {
-  const app = Fastify({ logger });
+function buildApp({ pool, logger = false, nerPilot = false, detectNer = createNerDetector() } = {}) {
+  const app = Fastify({ logger, logController: new Fastify.LogController({ disableRequestLogging: true }) });
   const db = pool ?? new Pool({
     host: process.env.DB_HOST || '127.0.0.1',
     port: Number(process.env.DB_PORT || 5432),
@@ -34,12 +35,13 @@ function buildApp({ pool, logger = false } = {}) {
     }
   });
 
+  if (nerPilot) app.register(registerNerPilot, { detect: detectNer });
   app.register(fastifyStatic, { root: path.join(__dirname, 'public') });
   return app;
 }
 
 async function start() {
-  const app = buildApp({ logger: true });
+  const app = buildApp({ logger: true, nerPilot: process.env.NER_PILOT_ENABLED === '1' });
   const close = () => app.close().catch(() => {
     app.log.error('Не удалось штатно остановить приложение');
     process.exitCode = 1;

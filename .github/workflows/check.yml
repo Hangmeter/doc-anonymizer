@@ -51,6 +51,17 @@ jobs:
           docker compose exec -T backend node < ner-service/smoke.cjs
           logs=$(docker logs "$cid" 2>&1)
           ! grep -F 'NER_PILOT_SYNTHETIC_LOG_CHECK' <<< "$logs"
+      - name: Сквозной API пилота по ID
+        run: |
+          status=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/ner-pilot/fixtures)
+          test "$status" = 404
+          NER_PILOT_ENABLED=1 docker compose --profile ner-pilot up -d --wait --wait-timeout 90 backend
+          curl -fsS -H 'Content-Type: application/json' -d '{"fixtureId":"letter-utf16-repeat"}' http://127.0.0.1:3000/api/ner-pilot/detect > /tmp/ner-pilot-response.json
+          node -e "const r = require('/tmp/ner-pilot-response.json'); if (r.offsetUnit !== 'utf-16' || !r.findings.some(x => x.type === 'PER' && x.start === 25 && x.end === 39)) process.exit(1)"
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"fixtureId":"letter-utf16-repeat","text":"PILOT_REJECT_RAW_TEXT"}' http://127.0.0.1:3000/api/ner-pilot/detect)
+          test "$status" = 400
+          logs=$(docker compose --profile ner-pilot logs backend ner-service)
+          ! grep -F 'PILOT_REJECT_RAW_TEXT' <<< "$logs"
       - name: Логи при ошибке
         if: failure()
         run: docker compose --profile ner-pilot logs --no-color
