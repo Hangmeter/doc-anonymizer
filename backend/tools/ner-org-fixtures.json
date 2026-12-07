@@ -1,0 +1,251 @@
+[
+  {
+    "id": "contract-basic",
+    "genre": "contract",
+    "source": "Договор подписали ООО «Бумажный Компас» и АО «Речной Циферблат».",
+    "annotations": [
+      {
+        "mention": {
+          "start": 18,
+          "end": 39,
+          "text": "ООО «Бумажный Компас»"
+        },
+        "replacement": {
+          "start": 23,
+          "end": 38,
+          "text": "Бумажный Компас"
+        }
+      },
+      {
+        "mention": {
+          "start": 42,
+          "end": 63,
+          "text": "АО «Речной Циферблат»"
+        },
+        "replacement": {
+          "start": 46,
+          "end": 62,
+          "text": "Речной Циферблат"
+        }
+      }
+    ]
+  },
+  {
+    "id": "contract-nested",
+    "genre": "contract",
+    "source": "Исполнитель: ООО «Торговый дом „Чернильный Штиль“». Срок поставки — восемь дней.",
+    "annotations": [
+      {
+        "mention": {
+          "start": 13,
+          "end": 50,
+          "text": "ООО «Торговый дом „Чернильный Штиль“»"
+        },
+        "replacement": {
+          "start": 18,
+          "end": 49,
+          "text": "Торговый дом „Чернильный Штиль“"
+        }
+      }
+    ]
+  },
+  {
+    "id": "contract-unclosed",
+    "genre": "contract",
+    "source": "Поставщик ООО «Фонарный Лист подписал соглашение о поставке и направил счёт.",
+    "annotations": [
+      {
+        "mention": {
+          "start": 10,
+          "end": 28,
+          "text": "ООО «Фонарный Лист"
+        },
+        "manualReason": "Внешняя кавычка не закрыта; точный конец названия неоднозначен."
+      }
+    ]
+  },
+  {
+    "id": "letter-broken-nesting",
+    "genre": "letter",
+    "source": "Адресат: ООО «Мастерская „Атлас Полей ». Просим подтвердить отправку.",
+    "annotations": [
+      {
+        "mention": {
+          "start": 9,
+          "end": 39,
+          "text": "ООО «Мастерская „Атлас Полей »"
+        },
+        "manualReason": "Открыта вложенная кавычка „, парной “ нет."
+      }
+    ]
+  },
+  {
+    "id": "letter-unquoted",
+    "genre": "letter",
+    "source": "Запрос направлен в АО Янтарная Калька по поводу партии образцов.",
+    "annotations": [
+      {
+        "mention": {
+          "start": 19,
+          "end": 37,
+          "text": "АО Янтарная Калька"
+        },
+        "replacement": {
+          "start": 22,
+          "end": 37,
+          "text": "Янтарная Калька"
+        }
+      }
+    ]
+  },
+  {
+    "id": "minutes-branch",
+    "genre": "minutes",
+    "source": "Заседание открыл Казанский филиал АО «Бархатный Штрих».",
+    "annotations": [
+      {
+        "mention": {
+          "start": 17,
+          "end": 54,
+          "text": "Казанский филиал АО «Бархатный Штрих»"
+        },
+        "replacement": {
+          "start": 38,
+          "end": 53,
+          "text": "Бархатный Штрих"
+        }
+      }
+    ]
+  },
+  {
+    "id": "contract-alias-role",
+    "genre": "contract",
+    "source": "ООО «Меловая Орбита» (далее «Орбита»), именуемое Поставщиком, подтвердило сроки.",
+    "annotations": [
+      {
+        "mention": {
+          "start": 0,
+          "end": 20,
+          "text": "ООО «Меловая Орбита»"
+        },
+        "replacement": {
+          "start": 5,
+          "end": 19,
+          "text": "Меловая Орбита"
+        }
+      },
+      {
+        "mention": {
+          "start": 28,
+          "end": 36,
+          "text": "«Орбита»"
+        },
+        "replacement": {
+          "start": 29,
+          "end": 35,
+          "text": "Орбита"
+        }
+      }
+    ]
+  },
+  {
+    "id": "letter-repeat-utf16",
+    "genre": "letter",
+    "source": "🧪 АО «Медный Сверчок» подтвердило запрос. Затем АО «Медный Сверчок» прислало акт.",
+    "annotations": [
+      {
+        "mention": {
+          "start": 3,
+          "end": 22,
+          "text": "АО «Медный Сверчок»"
+        },
+        "replacement": {
+          "start": 7,
+          "end": 21,
+          "text": "Медный Сверчок"
+        }
+      },
+      {
+        "mention": {
+          "start": 49,
+          "end": 68,
+          "text": "АО «Медный Сверчок»"
+        },
+        "replacement": {
+          "start": 53,
+          "end": 67,
+          "text": "Медный Сверчок"
+        }
+      }
+    ]
+  },
+  {
+    "id": "minutes-homonym",
+    "genre": "minutes",
+    "source": "АО «Фонарь» передало переносной фонарь на склад до конца заседания.",
+    "annotations": [
+      {
+        "mention": {
+          "start": 0,
+          "end": 11,
+          "text": "АО «Фонарь»"
+        },
+        "replacement": {
+          "start": 4,
+          "end": 10,
+          "text": "Фонарь"
+        }
+      }
+    ]
+  },
+  {
+    "id": "letter-negative",
+    "genre": "letter",
+    "source": "Просим проверить сроки. В приложении раздел «Оплата по счёту», таблица «Порядок выдачи».",
+    "annotations": []
+  },
+  {
+    "id": "minutes-negative-roles",
+    "genre": "minutes",
+    "source": "Поставщик передал материалы. Заказчик и председатель подписали протокол. Секретарь записал решение.",
+    "annotations": []
+  },
+  {
+    "id": "minutes-quote-adjacent",
+    "genre": "minutes",
+    "source": "Решили: направить АНО «Тихая Линейка» письмо с темой «Уточнение реквизитов».",
+    "annotations": [
+      {
+        "mention": {
+          "start": 18,
+          "end": 37,
+          "text": "АНО «Тихая Линейка»"
+        },
+        "replacement": {
+          "start": 23,
+          "end": 36,
+          "text": "Тихая Линейка"
+        }
+      }
+    ]
+  },
+  {
+    "id": "letter-straight-quotes",
+    "genre": "letter",
+    "source": "Ответ от ООО \"Пергаментный Парус\" передан в канцелярию.",
+    "annotations": [
+      {
+        "mention": {
+          "start": 9,
+          "end": 33,
+          "text": "ООО \"Пергаментный Парус\""
+        },
+        "replacement": {
+          "start": 14,
+          "end": 32,
+          "text": "Пергаментный Парус"
+        }
+      }
+    ]
+  }
+]
