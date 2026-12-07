@@ -1,9 +1,10 @@
 import { ReplacementError } from './replacements.mjs';
 import { createReview } from './review-state.mjs';
 import { detectCandidates } from './detector.mjs';
+import { getPreviewRange } from './preview-selection.mjs';
 
 const byId = (id) => document.getElementById(id);
-const source = byId('document-source');
+const source = byId('document-preview');
 const add = byId('replacement-add');
 const find = byId('detection-find');
 const found = byId('detection-found');
@@ -26,7 +27,7 @@ let snapshot = '';
 
 function render() {
   const state = review.preview();
-  const confirmed = review.exportText(source.value) !== null;
+  const confirmed = review.exportText(source.textContent) !== null;
   // Даже скрытый предпросмотр не должен содержать устаревшую копию.
   result.textContent = state.output ?? '';
   result.hidden = state.output === null;
@@ -38,7 +39,7 @@ function render() {
 }
 
 function reset() {
-  snapshot = source.value;
+  snapshot = source.textContent;
   review.reset(snapshot);
   edited.hidden = list.childElementCount === 0;
   list.replaceChildren();
@@ -49,7 +50,7 @@ function reset() {
 }
 
 function requireCurrentSource() {
-  if (source.value === snapshot) return true;
+  if (source.textContent === snapshot) return true;
   reset();
   return false;
 }
@@ -72,9 +73,20 @@ function appendRule(index, expected, value = '') {
   return replacement;
 }
 
+add.addEventListener('pointerdown', (event) => {
+  // Нажатие кнопки не должно снять выделение до click.
+  if (event.button === 0 && getPreviewRange(source, document.getSelection())) event.preventDefault();
+});
+
 add.addEventListener('click', () => {
-  requireCurrentSource();
-  const { selectionStart: start, selectionEnd: end } = source;
+  if (!requireCurrentSource()) return;
+  const selection = document.getSelection();
+  const range = getPreviewRange(source, selection);
+  if (!range) {
+    selectionError.hidden = false;
+    return;
+  }
+  const { start, end } = range;
   let index;
   try {
     index = review.add(start, end);
@@ -88,6 +100,7 @@ add.addEventListener('click', () => {
   const replacement = appendRule(index, snapshot.slice(start, end));
   selectionError.hidden = true;
   edited.hidden = true;
+  selection.removeAllRanges();
   render();
   replacement.focus();
 });
@@ -112,13 +125,13 @@ find.addEventListener('click', () => {
 });
 
 approve.addEventListener('click', () => {
-  if (requireCurrentSource()) review.approve(source.value);
+  if (requireCurrentSource()) review.approve(source.textContent);
   render();
 });
 
 download.addEventListener('click', () => {
   if (!requireCurrentSource()) return;
-  const text = review.exportText(source.value);
+  const text = review.exportText(source.textContent);
   if (text === null) return;
   const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
   const link = document.createElement('a');
@@ -130,7 +143,5 @@ download.addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
-source.addEventListener('input', reset);
-byId('document-clear').addEventListener('click', reset);
-window.addEventListener('pageshow', reset);
+source.addEventListener('document-change', reset);
 reset();

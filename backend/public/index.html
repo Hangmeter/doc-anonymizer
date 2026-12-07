@@ -37,12 +37,9 @@
       </div>
       <h3 id="preview-title" tabindex="-1" data-i18n="previewTitle">Предпросмотр исходника</h3>
       <p id="preview-empty" data-i18n="emptyPreview">Загрузи TXT или вставь текст, чтобы увидеть предпросмотр.</p>
-      <pre id="document-preview" aria-labelledby="preview-title" hidden></pre>
-      <div id="document-selection" hidden>
-        <label for="document-source" data-i18n="sourceLabel">Выдели фрагмент для ручной замены</label>
-        <textarea id="document-source" rows="5" readonly autocomplete="off" spellcheck="false"
-          autocorrect="off" autocapitalize="off" aria-describedby="document-note"></textarea>
-      </div>
+      <pre id="document-preview" tabindex="0" aria-labelledby="preview-title" hidden></pre>
+      <button id="replacement-add" type="button" data-i18n="replacementAdd" disabled>Добавить выделенное</button>
+      <p id="replacement-selection-error" role="status" data-i18n="replacementSelectionError" hidden>Выдели непустой фрагмент целиком внутри предпросмотра исходника.</p>
       <dialog id="paste-dialog" class="paste-dialog" aria-labelledby="paste-title">
         <form id="paste-form" method="dialog">
           <h2 id="paste-title" data-i18n="pasteOpen">Вставить из буфера</h2>
@@ -57,7 +54,7 @@
     </section>
     <section class="review" aria-labelledby="replacement-title" translate="no">
       <h2 id="replacement-title" data-i18n="replacementTitle">Заменить фрагменты</h2>
-      <p data-i18n="replacementHelp">Выдели фрагмент в исходнике, добавь его в список и реши, менять ли его.</p>
+      <p data-i18n="replacementHelp">Выдели фрагмент в предпросмотре исходника и реши, менять ли его.</p>
       <button id="detection-find" type="button" data-i18n="detectionFind" disabled>Найти email, телефоны и ИНН</button>
       <p id="detection-found" role="status" data-i18n="detectionFound" hidden>Кандидаты добавлены на проверку. Ничего не заменено автоматически.</p>
       <p id="detection-no-new" role="status" data-i18n="detectionNoNew" hidden>Новых кандидатов не найдено. Проверь остальные фрагменты вручную.</p>
@@ -65,8 +62,6 @@
       <span id="detection-mask-email" data-i18n="detectionMaskEmail" hidden>[EMAIL]</span>
       <span id="detection-mask-phone" data-i18n="detectionMaskPhone" hidden>[ТЕЛЕФОН]</span>
       <span id="detection-mask-inn" data-i18n="detectionMaskInn" hidden>[ИНН]</span>
-      <button id="replacement-add" type="button" data-i18n="replacementAdd" disabled>Добавить выделенное</button>
-      <p id="replacement-selection-error" role="status" data-i18n="replacementSelectionError" hidden>Выдели целый непустой фрагмент исходника.</p>
       <p id="replacement-edited" role="status" data-i18n="replacementEdited" hidden>Исходник изменился. Список замен и подтверждение сброшены.</p>
       <ol id="replacement-list"></ol>
       <template id="replacement-rule-template">

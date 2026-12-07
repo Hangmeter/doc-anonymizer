@@ -71,3 +71,7 @@ main {
 .paste-dialog::backdrop {
   background: rgb(0 0 0 / 45%);
 }
+
+#document-preview {
+  user-select: text;
+}
