@@ -30,6 +30,11 @@ async function run() {
   assert.ok(matches.some(h => h.type === 'LOC' && h.value === 'Москву'));
   assert.equal((await post('{"text":"  "}')).status, 400);
   assert.equal((await post('{')).status, 400);
+  const addr = '🚀 г. Ветроплеск, пр-т Фонарный, д. 6.';
+  const addressRes = await post(JSON.stringify({ text: addr }));
+  const address = (await addressRes.json()).findings.find(hit => hit.type === 'ADDRESS');
+  assert.equal(address.source, 'yargy');
+  assert.equal(Array.from(addr).slice(address.start, address.end).join(''), addr.slice(3, -1));
   assert.equal((await post(JSON.stringify({ text: '\ud800' }))).status, 400);
   assert.equal((await post(JSON.stringify({ text: 'x'.repeat(10001) }))).status, 413);
   assert.equal((await post(JSON.stringify({ text: 'я'.repeat(33000) }))).status, 413);

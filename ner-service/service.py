@@ -2,27 +2,64 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from natasha import Doc, NewsEmbedding, NewsNERTagger, Segmenter
+from natasha import AddrExtractor, Doc, MorphVocab, NewsEmbedding, NewsNERTagger, Segmenter
 
 MAX_BYTES = 65536
 MAX_CODE_POINTS = 10000
 NER_TYPES = {"PER", "ORG", "LOC"}
+STREET_PARTS = {
+    "улица", "проспект", "переулок", "проезд", "шоссе", "площадь",
+    "набережная", "бульвар", "тупик", "линия", "аллея", "тракт",
+}
+
+
+def address_findings(extractor, text):
+    # Готовый экстрактор читает части адреса; не склеиваем их через слова и границы предложений.
+    parts = []
+    seen_types = set()
+
+    def finding():
+        if seen_types & STREET_PARTS and "дом" in seen_types:
+            return {"type": "ADDRESS", "start": parts[0].start, "end": parts[-1].stop, "source": "yargy"}
+        return None
+
+    for part in extractor(text):
+        kind = part.fact.type
+        if parts:
+            gap = text[parts[-1].stop:part.start]
+            if part.start < parts[-1].stop or gap.strip(" ,\t\r\n") or kind in seen_types or (
+                "дом" in seen_types and kind not in {"корпус", "строение", "квартира", "офис"}
+            ):
+                current = finding()
+                if current:
+                    yield current
+                parts.clear()
+                seen_types.clear()
+        parts.append(part)
+        seen_types.add(kind)
+    current = finding()
+    if current:
+        yield current
+
 
 
 class Detector:
     def __init__(self):
         self.segmenter = Segmenter()
         self.tagger = NewsNERTagger(NewsEmbedding())
+        self.address = AddrExtractor(MorphVocab())
 
     def find(self, text):
         doc = Doc(text)
         doc.segment(self.segmenter)
         doc.tag_ner(self.tagger)
-        return [
+        named_entities = [
             {"type": span.type, "start": span.start, "end": span.stop, "source": "natasha"}
             for span in doc.spans
             if span.type in NER_TYPES
         ]
+        return sorted([*named_entities, *address_findings(self.address, text)],
+                      key=lambda hit: (hit['start'], hit['end'], hit['type']))
 
 
 class Handler(BaseHTTPRequestHandler):
