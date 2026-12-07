@@ -1,0 +1,19 @@
+services:
+  backend:
+    environment:
+      NER_TRUSTED_ENABLED: "1"
+      NER_TLS_KEY: /run/secrets/ner_tls_key
+      NER_TLS_CERT: /run/secrets/ner_tls_cert
+      NER_TLS_CLIENT_CA: /run/secrets/ner_tls_client_ca
+    secrets:
+      - ner_tls_key
+      - ner_tls_cert
+      - ner_tls_client_ca
+
+secrets:
+  ner_tls_key:
+    file: ${NER_TLS_KEY_FILE:?NER_TLS_KEY_FILE is required}
+  ner_tls_cert:
+    file: ${NER_TLS_CERT_FILE:?NER_TLS_CERT_FILE is required}
+  ner_tls_client_ca:
+    file: ${NER_TLS_CLIENT_CA_FILE:?NER_TLS_CLIENT_CA_FILE is required}

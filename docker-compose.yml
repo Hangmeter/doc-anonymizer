@@ -34,7 +34,7 @@ services:
     networks: [default, ner-internal]
 
   ner-service:
-    profiles: [ner-pilot]
+    profiles: [ner-pilot, ner-trusted]
     build: ./ner-service
     networks: [ner-internal]
     read_only: true

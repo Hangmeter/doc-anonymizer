@@ -51,7 +51,7 @@ find.addEventListener('click', async () => {
     const data = await response.json();
     if (data.offsetUnit !== 'utf-16' || !Array.isArray(data.findings)) throw new Error();
     if (!current()) return;
-    source.dispatchEvent(new CustomEvent('ner-pilot-findings', { detail: data.findings }));
+    source.dispatchEvent(new CustomEvent('ner-findings', { detail: data.findings }));
     result.hidden = false;
   } catch {
     if (current()) unavailable.hidden = false;

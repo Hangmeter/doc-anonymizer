@@ -62,9 +62,43 @@ jobs:
           test "$status" = 400
           logs=$(docker compose --profile ner-pilot logs backend ner-service)
           ! grep -F 'PILOT_REJECT_RAW_TEXT' <<< "$logs"
+      - name: Рабочий поиск Natasha по HTTPS с клиентским сертификатом
+        run: |
+          dir=$(mktemp -d)
+          sh backend/test/support/ner-test-certs.sh "$dir" >/dev/null 2>&1
+          chmod 644 "$dir/server.pem" "$dir/users-ca.pem"
+          sudo chown 1000 "$dir/server.key"
+          export NER_TLS_KEY_FILE="$dir/server.key"
+          export NER_TLS_CERT_FILE="$dir/server.pem"
+          export NER_TLS_CLIENT_CA_FILE="$dir/users-ca.pem"
+          trusted() { docker compose -f docker-compose.yml -f docker-compose.ner-trusted.yml --profile ner-trusted "$@"; }
+          trusted config --quiet
+          trusted up -d --build --wait --wait-timeout 90
+          url=https://127.0.0.1:3000
+          api() { curl -sS --cacert "$dir/server-ca.pem" --cert "$dir/client.pem" --key "$dir/client.key" "$@"; }
+          api --fail "$url/api/health"
+          api --fail "$url/api/ner/config"
+          marker=NER_TRUSTED_SYNTHETIC_LOG_CHECK
+          text="🚀 Письмо подписал Максим Ветров. Место встречи: Москва. $marker"
+          body=$(node -e 'process.stdout.write(JSON.stringify({ text: process.argv[1] }))' "$text")
+          if curl -fsS --cacert "$dir/server-ca.pem" -H 'Content-Type: application/json' -d "$body" "$url/api/ner/detect" >/dev/null 2>&1; then
+            exit 1
+          fi
+          if curl -fsS http://127.0.0.1:3000/api/ner/config >/dev/null 2>&1; then
+            exit 1
+          fi
+          api --fail -D /tmp/ner-trusted-headers -o /tmp/ner-trusted.json -H 'Content-Type: application/json' -d "$body" "$url/api/ner/detect"
+          grep -qi '^cache-control: no-store' /tmp/ner-trusted-headers
+          node -e 'const r = require("/tmp/ner-trusted.json"); const text = process.argv[1]; if (r.offsetUnit !== "utf-16" || !r.findings.every(x => ["PER","LOC"].includes(x.type)) || !r.findings.some(x => x.type === "PER" && text.slice(x.start,x.end) === "Максим Ветров") || !r.findings.some(x => x.type === "LOC" && text.slice(x.start,x.end) === "Москва")) process.exit(1);' "$text"
+          ! grep -F "$marker" /tmp/ner-trusted.json
+          trusted stop ner-service
+          test "$(api -o /tmp/ner-trusted-error.json -w '%{http_code}' -H 'Content-Type: application/json' -d "$body" "$url/api/ner/detect")" = 503
+          test "$(cat /tmp/ner-trusted-error.json)" = '{"error":"ner_unavailable"}'
+          logs=$(trusted logs backend ner-service)
+          ! grep -F "$marker" <<< "$logs"
       - name: Логи при ошибке
         if: failure()
         run: docker compose --profile ner-pilot logs --no-color
       - name: Очистка тестовых контейнеров и тома
         if: always()
-        run: docker compose --profile ner-pilot down --volumes
+        run: docker compose --profile ner-pilot --profile ner-trusted down --volumes

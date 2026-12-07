@@ -5,7 +5,7 @@ const catalog = new Map(fixtures.map(({ id, source }) => [id, source]));
 const types = new Map([['PER', 'natasha'], ['ORG', 'natasha'], ['LOC', 'natasha'], ['ADDRESS', 'yargy']]);
 const NER_URL = 'http://ner-service:8000/detect';
 
-function normalizeFindings(text, data) {
+function normalizeFindings(text, data, allowedTypes) {
   if (data?.offsetUnit !== 'unicode-code-point' || !Array.isArray(data.findings) || data.findings.length > 200) {
     throw new Error('INVALID_NER_RESPONSE');
   }
@@ -15,7 +15,7 @@ function normalizeFindings(text, data) {
   const seen = new Set();
   const findings = [];
   for (const hit of data.findings) {
-    if (!hit || !types.has(hit.type) || types.get(hit.type) !== hit.source ||
+    if (!hit || !types.has(hit.type) || (allowedTypes && !allowedTypes.has(hit.type)) || types.get(hit.type) !== hit.source ||
         !Number.isSafeInteger(hit.start) || !Number.isSafeInteger(hit.end) ||
         hit.start < 0 || hit.end <= hit.start || hit.end >= offsets.length) {
       throw new Error('INVALID_NER_RESPONSE');
@@ -30,9 +30,9 @@ function normalizeFindings(text, data) {
   return findings;
 }
 
-function createNerDetector(fetchImpl = globalThis.fetch) {
+function createNerDetector(fetchImpl = globalThis.fetch, namesOnly = false) {
   return async function detect(text) {
-    const response = await fetchImpl(NER_URL, {
+    const response = await fetchImpl(namesOnly ? NER_URL + '-names' : NER_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text }),
