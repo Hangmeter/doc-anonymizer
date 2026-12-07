@@ -67,6 +67,8 @@ test('экран ручных замен и его модули раздаютс
   assert.doesNotMatch(page.body, /id="document-source"/);
   assert.match(page.body, /id="detection-find"[^>]+disabled/);
   assert.match(page.body, /id="replacement-download"[^>]+disabled/);
+  assert.match(page.body, /<table[^>]*>[\s\S]*<tbody id="replacement-list"><\/tbody>/);
+  assert.match(page.body, /<template id="replacement-rule-template">\s*<tr>/);
   for (const url of ['/review-ui.mjs', '/review-state.mjs', '/detector.mjs', '/preview-selection.mjs']) {
     const module = await app.inject(url);
     assert.equal(module.statusCode, 200);

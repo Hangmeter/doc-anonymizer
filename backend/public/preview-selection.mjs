@@ -1,21 +1,31 @@
 export function getPreviewRange(preview, selection) {
-  const text = preview.firstChild;
-  if (preview.hidden || !text || text !== preview.lastChild || text.nodeType !== 3 ||
-      !selection || selection.rangeCount !== 1) return null;
+  if (preview.hidden || !selection || selection.rangeCount !== 1) return null;
 
-  // Предпросмотр заполняется через textContent: все индексы уже в UTF-16.
+  // DOM Range считает смещения в UTF-16 для текста и в дочерних узлах для элементов.
   function offsetInPreview(node, offset) {
-    if (node === text) return offset;
-    if (node === preview && offset === 0) return 0;
-    if (node === preview && offset === 1) return text.length;
-    return null;
+    if (!preview.contains(node) || !Number.isInteger(offset) || offset < 0) return null;
+    let length = offset;
+    if (node.nodeType === 3) {
+      if (offset > node.length) return null;
+    } else {
+      if (node.nodeType !== 1 || offset > node.childNodes.length) return null;
+      length = 0;
+      for (let i = 0; i < offset; i++) length += node.childNodes[i].textContent.length;
+    }
+
+    // Поднимаемся через подсветку и считаем текст предшествующих узлов, а не совпадения строк.
+    while (node !== preview) {
+      for (let sibling = node.previousSibling; sibling; sibling = sibling.previousSibling) {
+        length += sibling.textContent.length;
+      }
+      node = node.parentNode;
+    }
+    return length;
   }
 
-  const range = selection.getRangeAt(0); // DOM Range упорядочен и при обратном выделении.
+  const range = selection.getRangeAt(0); // Границы упорядочены и при обратном выделении.
   if (range.collapsed) return null;
   const start = offsetInPreview(range.startContainer, range.startOffset);
   const end = offsetInPreview(range.endContainer, range.endOffset);
-  if (!Number.isInteger(start) || !Number.isInteger(end) ||
-      start < 0 || end <= start || end > text.length) return null;
-  return { start, end };
+  return start !== null && end !== null && end > start ? { start, end } : null;
 }

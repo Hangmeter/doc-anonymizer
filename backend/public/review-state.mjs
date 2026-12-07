@@ -1,4 +1,4 @@
-import { applyReplacements, ReplacementError, validateReplacement } from './replacements.mjs';
+import { describeReplacements, ReplacementError, validateReplacement } from './replacements.mjs';
 
 export function createReview() {
   let source = '';
@@ -46,14 +46,14 @@ export function createReview() {
 
   function preview() {
     const accepted = rules.filter((rule) => rule.decision === 'accepted');
-    if (!accepted.length) return { output: null, error: null, canApprove: false };
+    if (!accepted.length) return { output: null, highlights: [], error: null, canApprove: false };
     try {
-      const output = applyReplacements(source, accepted);
+      const { output, highlights } = describeReplacements(source, accepted);
       const canApprove = output !== source && rules.every((rule) => rule.decision !== 'pending');
-      return { output, error: null, canApprove };
+      return { output, highlights, error: null, canApprove };
     } catch (error) {
       if (!(error instanceof ReplacementError)) throw error;
-      return { output: null, error: error.code, canApprove: false };
+      return { output: null, highlights: [], error: error.code, canApprove: false };
     }
   }
 
