@@ -1,7 +1,7 @@
 import { createTxtImporter } from './txt-import.mjs';
 
 const byId = (id) => document.getElementById(id);
-const source = byId('document-source');
+const source = byId('document-preview');
 const picker = byId('txt-picker');
 const previewTitle = byId('preview-title');
 const pasteOpen = byId('paste-open');
@@ -11,12 +11,12 @@ const pasteEmpty = byId('paste-empty');
 const messages = byId('txt-status').querySelectorAll('[data-txt-status]');
 
 const importer = createTxtImporter({
-  getSource: () => source.value,
+  getSource: () => source.textContent,
   confirmReplace: () => window.confirm(byId('txt-confirm').textContent),
   replaceSource(text) {
-    source.value = text;
-    // Общий обработчик ввода обновляет исходный предпросмотр и сбрасывает правила.
-    source.dispatchEvent(new Event('input', { bubbles: true }));
+    // Сохраняем прежнюю нормализацию переводов строк текстового поля.
+    source.textContent = text.replace(/\r\n?/g, '\n');
+    source.dispatchEvent(new Event('document-change'));
     if (!dialog.open) previewTitle.focus();
   },
   showStatus(code) {
@@ -34,8 +34,7 @@ picker.addEventListener('change', () => {
   void importer.importFiles(files);
 });
 picker.addEventListener('cancel', importer.invalidate);
-source.addEventListener('input', importer.invalidate);
-byId('document-clear').addEventListener('click', importer.invalidate);
+source.addEventListener('document-change', importer.invalidate);
 window.addEventListener('pageshow', () => {
   importer.invalidate();
   if (dialog.open) dialog.close();

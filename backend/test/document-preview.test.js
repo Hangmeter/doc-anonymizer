@@ -12,22 +12,23 @@ const locale = require('../public/locales/ru.json');
 
 function loadPage(restoredText = '') {
   const els = Object.fromEntries([
-    'document-source', 'document-preview', 'preview-empty', 'document-clear',
-    'checking', 'ok', 'unavailable', 'document-selection', 'paste-open',
+    'document-preview', 'preview-empty', 'document-clear',
+    'checking', 'ok', 'unavailable', 'paste-open',
   ].map((id) => [id, {
-    value: '',
     textContent: '',
     handlers: new Map(),
     addEventListener(name, handler) { this.handlers.set(name, handler); },
     focus() { this.focused = true; },
     emit(name) { this.handlers.get(name)(); },
+    dispatchEvent(event) { this.emit(event.type); },
   }]));
-  els['document-source'].value = restoredText;
+  els['document-preview'].textContent = restoredText;
 
   const events = new Map();
   const requests = [];
   const readStorage = () => { throw new Error('Браузерное хранилище недоступно'); };
   runInNewContext(script, {
+    Event,
     document: {
       getElementById: (id) => els[id],
       querySelectorAll: () => [],
@@ -48,11 +49,10 @@ function loadPage(restoredText = '') {
   });
 
   return {
-    source: els['document-source'],
+    source: els['document-preview'],
     preview: els['document-preview'],
     empty: els['preview-empty'],
     clear: els['document-clear'],
-    selection: els['document-selection'],
     pasteOpen: els['paste-open'],
     requests,
     pageshow: () => events.get('pageshow')(),
@@ -62,11 +62,10 @@ function loadPage(restoredText = '') {
 test('предпросмотр дословно показывает синтетические тексты, включая Unicode и разметку, без запроса с текстом', () => {
   const page = loadPage();
   for (const { source } of fixtures) {
-    page.source.value = source;
-    page.source.emit('input');
+    page.source.textContent = source;
+    page.source.emit('document-change');
     assert.equal(page.preview.textContent, source);
     assert.equal(page.preview.hidden, false);
-    assert.equal(page.selection.hidden, false);
     assert.equal(page.empty.hidden, true);
   }
   assert.deepEqual(page.requests, [
@@ -79,28 +78,27 @@ test('пустой ввод показывает подсказку, очист�
   const page = loadPage();
   assert.equal(page.empty.hidden, false);
   assert.equal(page.clear.disabled, true);
-  page.source.value = '  \t\n';
-  page.source.emit('input');
+  page.source.textContent = '  \t\n';
+  page.source.emit('document-change');
   assert.equal(page.preview.hidden, true);
   assert.equal(page.clear.disabled, false);
-  page.source.value = 'Вымышленный текст';
-  page.source.emit('input');
+  page.source.textContent = 'Вымышленный текст';
+  page.source.emit('document-change');
   page.clear.emit('click');
-  assert.equal(page.source.value, '');
+  assert.equal(page.source.textContent, '');
   assert.equal(page.preview.textContent, '');
   assert.equal(page.preview.hidden, true);
   assert.equal(page.empty.hidden, false);
-  assert.equal(page.selection.hidden, true);
   assert.equal(page.pasteOpen.focused, true);
 });
 
 test('инициализация и pageshow отбрасывают восстановленное браузером значение', () => {
   const page = loadPage('Старый черновик');
-  assert.equal(page.source.value, '');
-  page.source.value = 'Значение из истории';
-  page.source.emit('input');
+  assert.equal(page.source.textContent, '');
+  page.source.textContent = 'Значение из истории';
+  page.source.emit('document-change');
   page.pageshow();
-  assert.equal(page.source.value, '');
+  assert.equal(page.source.textContent, '');
   assert.equal(page.preview.textContent, '');
   assert.equal(page.empty.hidden, false);
 });
