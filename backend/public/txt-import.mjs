@@ -32,6 +32,23 @@ export function createTxtImporter({ getSource, replaceSource, confirmReplace, sh
     showStatus(null);
   }
 
+  function replaceIfCurrent(text, original, isCurrent) {
+    if (!isCurrent()) return false;
+    if (original.length > 0 && !confirmReplace()) return false;
+    if (!isCurrent()) return false;
+    replaceSource(text);
+    return true;
+  }
+
+  function importText(text) {
+    invalidate();
+    if (!text.trim()) return 'empty';
+    const original = getSource();
+    const started = version;
+    const isCurrent = () => started === version && original === getSource();
+    return replaceIfCurrent(text, original, isCurrent) ? 'applied' : 'cancelled';
+  }
+
   async function importFiles(files) {
     invalidate();
     if (files.length === 0) return;
@@ -52,12 +69,8 @@ export function createTxtImporter({ getSource, replaceSource, confirmReplace, sh
     }
 
     // Поздний результат не может заменить более свежий ввод или выбор файла.
-    if (!isCurrent()) return;
-    if (original.length > 0 && !confirmReplace()) return;
-    if (!isCurrent()) return;
-    replaceSource(text);
-    showStatus('done');
+    if (replaceIfCurrent(text, original, isCurrent)) showStatus('done');
   }
 
-  return { importFiles, invalidate };
+  return { importFiles, importText, invalidate };
 }

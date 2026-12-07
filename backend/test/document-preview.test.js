@@ -13,7 +13,7 @@ const locale = require('../public/locales/ru.json');
 function loadPage(restoredText = '') {
   const els = Object.fromEntries([
     'document-source', 'document-preview', 'preview-empty', 'document-clear',
-    'checking', 'ok', 'unavailable',
+    'checking', 'ok', 'unavailable', 'document-selection', 'paste-open',
   ].map((id) => [id, {
     value: '',
     textContent: '',
@@ -52,6 +52,8 @@ function loadPage(restoredText = '') {
     preview: els['document-preview'],
     empty: els['preview-empty'],
     clear: els['document-clear'],
+    selection: els['document-selection'],
+    pasteOpen: els['paste-open'],
     requests,
     pageshow: () => events.get('pageshow')(),
   };
@@ -64,6 +66,7 @@ test('предпросмотр дословно показывает синте�
     page.source.emit('input');
     assert.equal(page.preview.textContent, source);
     assert.equal(page.preview.hidden, false);
+    assert.equal(page.selection.hidden, false);
     assert.equal(page.empty.hidden, true);
   }
   assert.deepEqual(page.requests, [
@@ -87,7 +90,8 @@ test('пустой ввод показывает подсказку, очист�
   assert.equal(page.preview.textContent, '');
   assert.equal(page.preview.hidden, true);
   assert.equal(page.empty.hidden, false);
-  assert.equal(page.source.focused, true);
+  assert.equal(page.selection.hidden, true);
+  assert.equal(page.pasteOpen.focused, true);
 });
 
 test('инициализация и pageshow отбрасывают восстановленное браузером значение', () => {
